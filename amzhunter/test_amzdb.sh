@@ -157,15 +157,28 @@ done
 $D to-asin | grep -qx "$(printf 'glass mailbox lid\tglass1')"
 printf 'Keyword Phrase,Search Volume,Cerebro IQ Score\nglass mailbox lid,900,1\nglass mailbox lid large,"5,000",1\nmail box glass lid,"3,000",1\nletterbox cover,2000,1\npost box cover,1500,1\nmailbox,90000,1\ntiny glass lid,50,1\n' > $HOME/r5.csv
 $D asin-import "glass mailbox lid" $HOME/r5.csv; $D asin-import "brass mailbox lid" ""; $D asin-import "iron mailbox lid" ""
+test "$($D to-names)" = "[]"   # three words: it waits for Amazon's suggestions too (owner, 2026-12-08)
+$D to-suggest | grep -qx "$(printf 'glass mailbox lid\tmailbox lid')"; test -z "$($D to-kw)"   # never Cerebro on a 3-word phrase
+echo '["Mailbox Lid Cover", "glass mailbox lid"]' | $D suggest-apply "glass mailbox lid" -
+for p in brass iron; do echo '[]' | $D suggest-apply "$p mailbox lid" -; done; test -z "$($D to-suggest)"
 $D to-names | python3 -c 'import json,sys; d = {x["phrase"]: x for x in json.load(sys.stdin)}; g = d["glass mailbox lid"]
 assert g["titles"] == ["glass mailbox lid"] and g["keywords"][0] == ["mailbox", 90000], g
-assert ["tiny glass lid", 50] not in g["keywords"] and "glass mailbox lid" not in [k for k, v in g["keywords"]]   # under 100 / itself
+assert ["tiny glass lid", 50] in g["keywords"] and "glass mailbox lid" not in [k for k, v in g["keywords"]]   # any search / never itself
+assert ["mailbox lid cover", None] in g["keywords"], g   # Amazon suggestions have no number
 assert "glass mailbox lid" in [k for k, v in d["brass mailbox lid"]["keywords"]]   # no reverse ASIN: our own Cerebro rows'
 echo '{"items":[{"phrase":"glass mailbox lid","names":["glass mailbox lid large","mail box glass lid","letterbox cover","post box cover","Letterbox  Covers","glass mailbox lid"]},
   {"phrase":"brass mailbox lid","same":["brass letterbox"],"related":["mailbox","brass letterbox"]},{"phrase":"iron mailbox lid","related":["iron lid"]}]}' | $D names-apply - > $HOME/o5
-grep -qx "NAMES brass mailbox lid same=1 search=brass letterbox" $HOME/o5   # an old "related" list is ignored
-grep -qx "NAMES glass mailbox lid same=4 search=glass mailbox lid large; mail box glass lid; letterbox cover" $HOME/o5
+grep -qx "NAMES brass mailbox lid same=1" $HOME/o5   # an old "related" list is ignored
+grep -qx "NAMES glass mailbox lid same=4" $HOME/o5
 grep -q "^PASS iron mailbox lid competitors=1 (phrase 1, 0 other names)" $HOME/o5                            # nothing to search
+# every name gets its Helium history first: any search keeps it, and the highest averages go to Amazon (owner, 2026-12-08)
+test -z "$($D to-names-search)"; $D to-sv | grep -qx "brass letterbox"
+python3 -c 'import json; m = lambda v: [{"month": x, "sv": v} for x in ("2026-09", "2026-10", "2026-11")]
+print(json.dumps({"glass mailbox lid large": m(5000), "mail box glass lid": m(3000), "letterbox cover": [{"month": "2024-01", "sv": 30}] + m(0),
+                  "post box cover": [{"month": "2026-11", "sv": 0}], "brass letterbox": m(900)}))' > $HOME/sv5.json
+$D sv-apply $HOME/sv5.json > $HOME/o6
+grep -qx "PICK glass mailbox lid search=glass mailbox lid large; mail box glass lid; letterbox cover" $HOME/o6   # 0 now, searched in 2024
+grep -qx "PICK brass mailbox lid search=brass letterbox" $HOME/o6
 test "$($D to-names-search | grep -c '^glass')" = 3; test "$($D to-names)" = "[]"
 printf '{"results":[{"pos":1,"asin":"glass1","title":"Glass lid","img":"https://img/g1.jpg"},{"pos":2,"asin":"G3","title":"Mail box glass lid"},{"pos":3,"asin":"Q","title":"Mailbox"}]}' > $HOME/n1.json
 $D name-read "glass mailbox lid" "mail box glass lid" $HOME/n1.json "1,2" | grep -q "^NAME glass mailbox lid <- mail box glass lid competitors=2"
@@ -182,11 +195,12 @@ python3 -I -c 'import sqlite3,sys; c=sqlite3.connect(sys.argv[1]); c.execute("up
 c.execute("insert into names(phrase,name,same,sv_avg) values(?,?,1,0)", ("glass mailbox lid", "lid nobody types")); c.commit()' $HOME/amzhunter/data/amzhunter.db   # Helium: 0 searches
 $D report lid --json | python3 -c 'import json,sys; c = {x["caption"].split("\n")[0]: x for x in json.load(sys.stdin)[0]["cards"]}
 n = c["<b>glass mailbox lid</b>"]["names"].split("\n")
-assert n[1:5] == ["🔍 glass mailbox lid large — 5,000", "🔍 mail box glass lid — 3,000", "🔍 letterbox cover — 2,000", "post box cover — 1,500"], n
+assert n[1:4] == ["🔍 glass mailbox lid large — 5,000", "🔍 mail box glass lid — 3,000", "🔍 letterbox cover — 0"], n
+assert "post box cover" not in c["<b>glass mailbox lid</b>"]["names"]   # Helium: nobody ever searched it
 assert n[0] == "🔑 كلمات بتوصف المنتج نفسه:" and n[-1] == "🔍 = بائعينها اتعدّوا ضمن عدد البائعين", n
 assert "عدد البائعين: 2" in c["<b>glass mailbox lid</b>"]["caption"]
 cap = c["<b>glass mailbox lid</b>"]["caption"].split("\n")
-assert "بدأ البحث عنه: من أكتر من 3 سنين" in cap and "كلمات تانية لنفس المنتج: 4 (تحت الكارت)" in cap, cap
+assert "بدأ البحث عنه: من أكتر من 3 سنين" in cap and "كلمات تانية لنفس المنتج: 3 (تحت الكارت)" in cap, cap
 assert "كلمات تانية لنفس المنتج: مفيش" in c["<b>iron mailbox lid</b>"]["caption"]
 assert "nobody" not in c["<b>glass mailbox lid</b>"]["names"]
 assert c["<b>glass mailbox lid</b>"]["web"] is False   # no photo at all is not a web photo

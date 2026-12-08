@@ -12,11 +12,10 @@ import os, sys
 VISION = [("openai-codex", "gpt-6.2-sol", "medium"), ("opencode-go", "kimi-k3.1-pro", "-"), ("claude", "opus", "medium")]
 READ2 = [("claude", "opus", "medium"), ("openai-codex", "gpt-6.2-sol", "medium"), ("opencode-go", "kimi-k3.1-pro", "-")]
 TEXT = [("opencode-go", "glm-5.3", "-"), ("claude", "sonnet", "low"), ("openai-codex", "gpt-6-luna", "low")]
-NAMES = [("opencode-go", "glm-5.3", "-"), ("claude", "sonnet", "low"), ("openai-codex", "gpt-6.2-sol", "low")]
 PICK = [("opencode-go", "deepseek-v4.1-flash", "-"), ("claude", "haiku", "low"), ("openai-codex", "gpt-6.2-sol", "low")]
 STEPS = {"VISION1": (VISION, "a page's first read (most calls)"), "VISION2": (READ2, "its second, independent read"),
          "NREAD": (READ2, "an other name's page"), "REVIEW": (READ2, "the last look at a niche's cards"),
-         "JUDGE": (TEXT, "new phrases, 25 a call (the busiest step)"), "NAMES": (NAMES, "a winner's other names"),
+         "JUDGE": (TEXT, "new phrases, 25 a call (the busiest step)"), "NAMES": (READ2, "a winner's other names (a few calls a day: strong models)"),
          "PICK": (PICK, "the web photo of a product Amazon lacks")}
 
 

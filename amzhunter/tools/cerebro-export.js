@@ -1,9 +1,10 @@
 // cerebro-export.js — Cerebro (Amazon US) لكلمة بذرة → فلاتر Cerebro نفسها → قراية الجدول صفحة صفحة → CSV
 // (من غير Export Data: قرار الأونر)
-await run("cerebro-export", async (page, task, { keyword, out }) => {
+// filters/pages (اختياري): cerebro-keywords.sh بيبعت فلتر سيرش فوليوم 1 بس وصفحتين، لأسامي المنتج التانية
+await run("cerebro-export", async (page, task, { keyword, out, filters, pages = 200 }) => {
   const sec = JSON.parse(await fs.readFile(`${ROOT}/.secrets/helium.json`, "utf8"));
   const inp = 'input[placeholder^="Enter a keyword"]';
-  const FILTERS = [["Search Volume|Min", "801"], ["Search Volume|Max", "40000"], ["Title Density|Max", "1"], ["Competing Products|Max", "999"], ["Word Count|Min", "2"]];
+  const FILTERS = filters || [["Search Volume|Min", "801"], ["Search Volume|Max", "40000"], ["Title Density|Max", "1"], ["Competing Products|Max", "999"], ["Word Count|Min", "2"]];
   // عمود الـ CSV ← data-testid بتاع الخلية في جدول Cerebro
   const COLS = [["Keyword Phrase", "phrase"], ["Search Volume", "impressionExact30"], ["Title Density", "exactTitleMatchProductsCount"],
     ["Keyword Sales", "monthlySales"], ["CPR", "newCprExact"], ["Competing Products", "resultsNumber"], ["Cerebro IQ Score", "iq"]];
@@ -75,7 +76,7 @@ await run("cerebro-export", async (page, task, { keyword, out }) => {
 
   // قراية كل الصفحات
   const rows = [];
-  for (let pg = 1; pg <= 200; pg++) {
+  for (let pg = 1; pg <= pages; pg++) {
     const start = rows.length;
     rows.push(...(await page.evaluate((cols) => [...document.querySelectorAll('[data-testid="table-row"]')].map((r) =>
       cols.map(([, id]) => r.querySelector(`[data-testid="table-cell-${id}"]`)?.innerText.replace(/\s+/g, " ").trim() ?? "")), COLS)));

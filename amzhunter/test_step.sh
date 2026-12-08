@@ -72,6 +72,14 @@ def v(p): return 5000 if p.startswith("trout") else 600 if os.path.exists(os.pat
 print(json.dumps({p: [{"month": m, "sv": v(p)} for m in ("2026-09", "2026-10", "2026-11")] for p in sys.argv[1:]}))' "$@" > $f
 echo "OK $f n=$#$lim"
 EOF
+# Cerebro on a two-word phrase itself (its other names' candidates): one more keyword
+cat > $A/tools/cerebro-keywords.sh <<'EOF'
+#!/bin/bash
+echo "$1" >> $HOME/kw-asked; f=$HOME/amzhunter/kw-$RANDOM.csv
+printf 'Keyword Phrase,Search Volume\nfish shaped mailbox,40\n' > $f; echo "TOTAL 1"; echo "CSV $f rows=1"
+EOF
+# Amazon's search suggestions (only for phrases of 3+ words)
+printf '#!/bin/bash\necho "$1" >> $HOME/suggest-asked; echo "$1 large"\n' > $A/tools/amazon-suggest.sh
 # Cerebro reverse ASIN: the same two keywords for any product
 cat > $A/tools/cerebro-asin.sh <<'EOF'
 #!/bin/bash
@@ -105,7 +113,8 @@ test "$(asked Competitors)" = 4                                    # each page r
 # Amazon searches the top ones -> Sol reads them; the sellers are counted once each (by ASIN)
 echo '{"items":[{"phrase":"fish mailbox","same":["trout mailbox"],"related":["fish mailbox for kids"]}]}' > $HOME/ans/names-fish-mailbox.json
 test "$($CEREBRO)" = "$Q"; grep -qx "fish-mailbox-1" $HOME/asin-asked; test "$(grep -c . $HOME/asin-asked)" = 2
-test "$($JUDGE)" = "$Q"; test "$(asked "You list|opencode-go glm-5.3|fish mailbox")" = 1; test "$(asked "You list")" = 2
+grep -qx "fish mailbox" $HOME/kw-asked; test ! -e $HOME/suggest-asked   # two words: Cerebro on the phrase, no suggestions
+test "$($JUDGE)" = "$Q"; test "$(asked "You list|claude-main opus|fish mailbox")" = 1; test "$(asked "You list")" = 2   # a strong model
 $D seen "duck mailbox" | grep -q "'status': 'pass'"                # no other name to search
 test "$($AMAZON)" = "$Q"; grep -qx "trout mailbox" $HOME/searched; grep -q "for kids" $HOME/searched && exit 1   # related: listed only
 test "$($HUNTER)" = "$Q"; test "$(asked "Competitors =|.*|fish mailbox")" = 3

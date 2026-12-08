@@ -52,16 +52,20 @@ Amazon US, so a new listing can reach page 1 at launch.
   6 organic titles carry every word of the phrase, the count is at least that many (2026-12-05: Astra had said 3 on a
   page of 45 deviled egg containers; 5 of 11 recent winners were wrong). Every winner goes to Telegram with a photo
   of the product: from Amazon, or from the web (Bing/Google images, eBay, Pinterest) when Amazon has none.
-- Other names (owner, 2026-12-06): a product also sells under other
-  keywords, so a would-be winner (after its second read) waits as `names`: Cerebro reverse ASIN of its competitors (the
-  first 5 organic results when it has none), plus the Cerebro rows already in the database that hold the phrase's
-  words (2026-12-08: a product nobody sells had no reverse ASIN, so its card came with no other names), plus their
-  titles -> the NAMES model keeps only the keywords that describe this
-  very product (owner 2026-12-07: never broader keywords like "kazoo" or
-  "rubber chicken" for "rubber chicken kazoo", no brand, franchise or game title) -> the 3 (NAMES_SEARCH) with the
-  highest search volume are searched on Amazon and read (see Models). The seller count is the union, by ASIN, of every
-  page, and the rules decide again. The list goes to Telegram as a reply under the winner's card (🔍 = its sellers
-  were counted), and the card says how many there are, or "مفيش".
+- Other names (owner, 2026-12-06, the sources 2026-12-08): a product also sells under other keywords, so a would-be
+  winner (after its second read) waits as `names` while the candidates come in: Cerebro reverse ASIN of its competitors
+  (the first 5 organic results when it has none); for a phrase of one or two words, Cerebro on the phrase itself
+  (`cerebro-keywords.sh`, any search volume); for three words or more, Amazon's search suggestions for its shorter
+  endings, fewest words first (`amazon-suggest.sh`: "useless box", "octopus useless box"; a two-word phrase gets none,
+  its suggestions only add words); and the Cerebro rows already in the database that hold its words. A strong model
+  (the NAMES chain: Opus, Sol, Kimi) keeps only the keywords that describe this very product and adds the names it
+  knows shoppers type (owner 2026-12-07: never broader keywords like "kazoo" or "rubber chicken" for "rubber chicken
+  kazoo", no brand, franchise or game title). Every name then gets its Helium search history (sv-history.sh) and is
+  kept only when people search it at all; the number does not matter (owner, 2026-12-08). The 3 (NAMES_SEARCH) with
+  the highest average are searched on Amazon and read (see Models); the seller count is the union, by ASIN, of every
+  page, and the rules decide again. A product nobody sold under its phrase takes its first seller's Amazon photo from
+  an other name's page. The list goes to Telegram as a reply under the winner's card (🔍 = its sellers were counted),
+  and the card says how many there are, or "مفيش".
 - The card also says how long people have searched for the product (owner, 2026-12-08): the first month with searches
   in Helium's 36-month chart (`phrases.sv_since`, saved with the 3-month average), "من حوالي سنتين (2024-11)", or
   "من أكتر من 3 سنين" when the chart has searches from its first month.
@@ -104,7 +108,7 @@ model once; `tools/doctor.sh` checks the whole install.
 | VISION1: a page's first read (most calls) | Sol medium, Kimi K3.1 Pro, Opus medium |
 | VISION2, NREAD, REVIEW: second read, other names' pages, last look | Opus medium, Sol medium, Kimi K3.1 Pro |
 | JUDGE: new phrases (the busiest step) | GLM-5.3, Sonnet low, GPT-6 Luna low |
-| NAMES: a winner's other names | GLM-5.3, Sonnet low, Sol low |
+| NAMES: a winner's other names (a few calls a day) | Opus medium, Sol medium, Kimi K3.1 Pro |
 | PICK: the web photo | DeepSeek V4.1 Flash, Haiku low, Sol low |
 
 Page reads must stay on Sol, Opus or Kimi K3.1 Pro: on 6 saved pages (2026-12-06) Sonnet counted 28 and 18 sellers
@@ -170,6 +174,9 @@ the cards and, when a person must act (Helium, the network, Telegram, database),
 - `~/amzhunter/tools/product-image.sh "<phrase>"` → `IMAGES <json> candidates=<n> shots=<m>` (photos of the product outside Amazon:
   Bing Images, then Google Images, then eBay; top 12 badged 1..12 in `~/amzhunter/images/<slug>-web-N.png`; JSON
   `{phrase, engine, candidates:[{n,img,page,title}], shots}` at `~/amzhunter/images/<slug>-web.json`)
+- `~/amzhunter/tools/cerebro-keywords.sh "<phrase>"` → `TOTAL <n>` + `CSV <path> rows=<n>` (Cerebro on the phrase itself,
+  search volume 1 and up, 2 pages; same ego space and lock as cerebro-export)
+- `~/amzhunter/tools/amazon-suggest.sh "<prefix>"` → Amazon US search suggestions, one a line
 - `~/amzhunter/tools/fetch-image.sh <url> <out-file>` → `IMAGE <file>` (one image, max 10 MB / 30 s, `AMZ_CURL_OPTS` from `config/network.env` if set, checked to be
   an image; webp/avif become `.jpg`, so use the printed path) or `ERROR: ...` with exit 1
 - Tool exit codes: 0 ok, 2 a person must act (`HUMAN: ...`), 1 error (`ERROR: ...`).

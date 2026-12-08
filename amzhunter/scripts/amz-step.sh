@@ -134,8 +134,9 @@ for d in json.load(open(sys.argv[1])).get("drop", []): print(d["phrase"] + "\t" 
   return 1
 }
 
-names() {   # would-be winners: GLM picks, from the competitors' reverse-ASIN keywords and titles, the other names the
-  # same product sells under (amzdb sends the top ones to Amazon). Up to 4 calls side by side.
+names() {   # would-be winners: a strong model picks, from the candidates (reverse ASIN, Cerebro on the phrase, Amazon's
+  # suggestions, our own Cerebro rows) and what it knows, the other names the same product sells under; amzdb keeps
+  # the ones Helium shows any search for and sends the top ones to Amazon.
   local p j f n=0
   rm -f "$T"/names-*
   while IFS=$'\t' read -r p j; do
@@ -306,6 +307,12 @@ amazon)  # Amazon US page 1 for every phrase waiting a check. A page that needs 
   while [ $SECONDS -lt $DEADLINE ]; do
     svfill   # the judge's approved phrases get their 3-month average here, right before Amazon (2026-12-07: in the judge
              # role it waited for the end of a 10-20 min batch while Amazon sat idle with 34 phrases approved)
+    while IFS=$'\t' read -r q qs; do   # a would-be winner of 3+ words: Amazon's search suggestions for its shorter endings
+      [ -n "$q" ] || continue          # (candidates for its other names, 2026-12-08); a failed lookup gives none
+      IFS='|' read -ra pre <<< "$qs"
+      for x in "${pre[@]}"; do "$A/tools/amazon-suggest.sh" "$x" 2>/dev/null; done |
+        /usr/bin/python3 -c 'import json,sys; print(json.dumps([l.strip() for l in sys.stdin if l.strip()]))' | db suggest-apply "$q" -
+    done <<< "$(db to-suggest)"
     p=""
     while IFS= read -r q; do   # the next phrase with no page from today (one try per run for a failing one)
       [ -n "$q" ] || continue
@@ -365,6 +372,14 @@ cerebro)  # first the reverse-ASIN keywords of every would-be winner (it waits o
     if [ $rc -ne 0 ] && [ "$n" -lt 2 ]; then echo $((n + 1)) > "$f"; continue; fi   # 3 tries, then the titles only
     rm -f "$f"; db asin-import "$p" "$(sed -n 's/^CSV \([^ ]*\) .*/\1/p' <<< "$out" | tail -1)" >/dev/null
   done <<< "$(db to-asin)"
+  while IFS= read -r p; do   # a would-be winner of two words: Cerebro on the phrase itself, for its other names (2026-12-08)
+    [ -n "$p" ] || continue
+    out=$("$A/tools/cerebro-keywords.sh" "$p" 2>&1); rc=$?
+    [ $rc -eq 2 ] && alert "Helium/Cerebro محتاج حد يكمّل على الماك (ego lite، مساحة amzhunter cerebro-export)" "$out"
+    f="$T/kw-$(slug "$p")"; n=$(cat "$f" 2>/dev/null || echo 0)
+    if [ $rc -ne 0 ] && [ "$n" -lt 2 ]; then echo $((n + 1)) > "$f"; continue; fi   # 3 tries, then without them
+    rm -f "$f"; db kw-import "$p" "$(sed -n 's/^CSV \([^ ]*\) .*/\1/p' <<< "$out" | tail -1)" >/dev/null
+  done <<< "$(db to-kw)"
   while [ $SECONDS -lt $DEADLINE ]; do   # niche after niche while amzdb hands one out (2026-12-07: to speed the search up)
     out=$(bash "$S/amz-cerebro-pre.sh" 2>&1)
     if ! grep -q '"wakeAgent": false' <<< "$out"; then

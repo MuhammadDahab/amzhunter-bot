@@ -68,7 +68,7 @@ CHEAP_PROFIT_MIN = 7    # price < $15 and one competitor: profit must be above t
 # Other names (owner, 2026-12-06): a product also sells under other keywords, so a would-be winner's seller count is the
 # union (by ASIN) of the page-1 competitors of the phrase and of its top other names; the names go to Telegram too.
 NAMES_SEARCH = 3        # other names searched on Amazon per would-be winner, highest search volume first
-NAMES_MIN_SV = 100      # reverse-ASIN rows under this search volume are not offered to the model
+NAMES_MIN_SV = 1        # any search at all: the number does not matter, only that people search it (owner, 2026-12-08)
 NAMES_OFFER = 200       # at most this many reverse-ASIN rows go to the model (highest search volume first)
 NAMES_SHOW = 40         # names listed under a winner's card
 NAMES_STALE_HOURS = 24  # a phrase still waiting on its names this long (after the hunter's last pause) is decided
@@ -147,11 +147,14 @@ def connect():
     for col, kind in (("seasonal", "INTEGER"), ("price", "REAL"), ("unit_cost", "REAL"), ("ship_cost", "REAL"),
                       ("fees", "REAL"), ("profit", "REAL"), ("weight_kg", "REAL"), ("img", "TEXT"), ("note", "TEXT"), ("img_url", "TEXT"),
                       ("positions", "TEXT"), ("ship_kg", "REAL"), ("asin_csv", "TEXT"), ("names_at", "TEXT"),
-                      ("sv_avg", "INTEGER"), ("sv_months", "TEXT"), ("sv_since", "TEXT")):
+                      ("sv_avg", "INTEGER"), ("sv_months", "TEXT"), ("sv_since", "TEXT"), ("kw_csv", "TEXT"), ("suggest", "TEXT"),
+                      ("names_picked", "INTEGER")):
         if col not in have:
             con.execute("ALTER TABLE phrases ADD COLUMN %s %s" % (col, kind))
-    if "sv_avg" not in [r[1] for r in con.execute("PRAGMA table_info(names)")]:
-        con.execute("ALTER TABLE names ADD COLUMN sv_avg INTEGER")
+    have = [r[1] for r in con.execute("PRAGMA table_info(names)")]
+    for col, kind in (("sv_avg", "INTEGER"), ("sv_since", "TEXT")):
+        if col not in have:
+            con.execute("ALTER TABLE names ADD COLUMN %s %s" % (col, kind))
     con.commit()
     return con
 
@@ -473,12 +476,15 @@ def cmd_sv_apply(con, path):
         shown = ", ".join(map(str, vals)) or "no chart"
         con.execute("UPDATE phrases SET sv_avg=?, sv_months=?, sv_since=? WHERE phrase=?",
                     (avg, shown, sv_start(months, anchor) if anchor else None, kw))
-        con.execute("UPDATE names SET sv_avg=? WHERE name=?", (avg, kw))
+        con.execute("UPDATE names SET sv_avg=?, sv_since=? WHERE name=?", (avg, sv_start(months, anchor) if anchor and months else None, kw))
         if avg <= SV_MIN or avg > SV_MAX:
             dropped += con.execute("UPDATE phrases SET status='filtered', reason=? WHERE phrase=? AND status IN ('ok','check','names')",
                                    ("average search volume %s over %d months (%s) %s" % (
                                        fmt(avg), SV_MONTHS, shown, "<= %s" % fmt(SV_MIN) if avg <= SV_MIN else "> %s" % fmt(SV_MAX)),
                                     kw)).rowcount
+    for (p,) in con.execute("SELECT DISTINCT n.phrase FROM names n JOIN phrases p ON p.phrase=n.phrase WHERE p.status='names' "
+                            "AND n.name IN (%s)" % ",".join("?" * len(data)), list(data)).fetchall() if data else []:
+        names_done(con, p)
     con.commit()
     print("SV keywords=%d filtered=%d" % (len(data), dropped))
 
@@ -713,18 +719,65 @@ def read_keywords(path):
     return sorted(out.items(), key=lambda x: -(x[1] or 0))
 
 
+def suggest_queries(phrase):
+    """Amazon search-suggestion prefixes for a phrase of three words or more: its shorter endings, fewest words first
+    ('treasure guardian octopus useless box' -> 'useless box', 'octopus useless box', 'guardian octopus useless box').
+    A two-word phrase gets none: its suggestions only add words (owner, 2026-12-08); Cerebro on it is used instead."""
+    w = phrase.split()
+    return [" ".join(w[-k:]) for k in range(2, len(w))][:3]
+
+
+def cmd_to_kw(con):
+    """Would-be winners of one or two words waiting for Cerebro's own keywords of the phrase: one a line."""
+    for (p,) in con.execute("SELECT phrase FROM phrases WHERE status='names' AND kw_csv IS NULL ORDER BY checked_at").fetchall():
+        if len(p.split()) <= 2:
+            print(p)
+
+
+def cmd_kw_import(con, phrase, path):
+    """Cerebro's keywords for the phrase itself ('' = Cerebro failed 3 times: the names go on without them)."""
+    con.execute("UPDATE phrases SET kw_csv=? WHERE phrase=? AND status='names'", (path or "", norm(phrase)))
+
+
+def cmd_to_suggest(con):
+    """Would-be winners of three words or more waiting for Amazon's search suggestions: phrase<TAB>prefix|prefix..."""
+    for (p,) in con.execute("SELECT phrase FROM phrases WHERE status='names' AND suggest IS NULL ORDER BY checked_at").fetchall():
+        if suggest_queries(p):
+            print("%s\t%s" % (p, "|".join(suggest_queries(p))))
+
+
+def cmd_suggest_apply(con, phrase, src):
+    """Save Amazon's suggestions for a phrase: a JSON list of strings ([] = none or the lookup failed)."""
+    data = json.load(sys.stdin if src == "-" else open(src))
+    found = sorted({norm(s) for s in data if isinstance(s, str) and norm(s)}) if isinstance(data, list) else []
+    con.execute("UPDATE phrases SET suggest=? WHERE phrase=? AND status='names'", (json.dumps(found), norm(phrase)))
+
+
+def name_candidates(con, r):
+    """{keyword: search volume or None} offered to the names model: the competitors' reverse ASIN, Cerebro on the
+    phrase itself (two words), our own Cerebro rows with its words, and Amazon's suggestions (3+ words, no number)."""
+    kw = dict(db_keywords(con, r["phrase"]))
+    kw.update(read_keywords(r["kw_csv"]))
+    kw.update(read_keywords(r["asin_csv"]))
+    for s in json.loads(r["suggest"] or "[]"):
+        kw.setdefault(s, None)
+    kw.pop(r["phrase"], None)
+    return {k: v for k, v in kw.items() if v is None or v >= NAMES_MIN_SV}
+
+
 def cmd_to_names(con, limit):
-    """Would-be winners whose reverse-ASIN list is in: JSON [{phrase, product, titles, keywords: [[keyword, sv]]}]."""
+    """Would-be winners with every candidate source in (reverse ASIN; Cerebro on the phrase for two words, Amazon's
+    suggestions for three or more): JSON [{phrase, product, titles, keywords: [[keyword, sv or null]]}]."""
     out = []
     for r in con.execute("SELECT * FROM phrases WHERE status='names' AND asin_csv IS NOT NULL AND names_at IS NULL "
-                         "ORDER BY checked_at LIMIT ?", (limit,)).fetchall():
+                         "ORDER BY checked_at").fetchall():
+        if len(out) >= limit or (r["kw_csv"] if len(r["phrase"].split()) <= 2 else r["suggest"]) is None:
+            continue
         try:
             titles = [(x.get("title") or "")[:200] for x in organic(r["serp_file"]) if int(x.get("pos", -1)) in picked_of(r)]
         except (OSError, ValueError, TypeError):
             titles = []
-        kw = dict(db_keywords(con, r["phrase"]))
-        kw.update(read_keywords(r["asin_csv"]))
-        kws = [[k, v] for k, v in sorted(kw.items(), key=lambda x: -(x[1] or 0)) if (v or 0) >= NAMES_MIN_SV and k != r["phrase"]]
+        kws = [[k, v] for k, v in sorted(name_candidates(con, r).items(), key=lambda x: -(x[1] or 0))]
         out.append({"phrase": r["phrase"], "product": r["note"] or "", "titles": titles[:10], "keywords": kws[:NAMES_OFFER]})
     print(json.dumps(out, ensure_ascii=False))
 
@@ -740,8 +793,7 @@ def cmd_names_apply(con, src):
         row = con.execute("SELECT * FROM phrases WHERE phrase=? AND status='names' AND names_at IS NULL", (phrase,)).fetchone()
         if not row:
             continue
-        sv = dict(db_keywords(con, phrase))
-        sv.update(read_keywords(row["asin_csv"]))
+        sv = name_candidates(con, row)
         names, keys = [], {vkey(phrase)}
         for n in it.get("same") or it.get("names") or []:
             n = norm(n) if isinstance(n, str) else ""
@@ -749,11 +801,10 @@ def cmd_names_apply(con, src):
                 keys.add(vkey(n))
                 names.append(n)
         names = sorted(names, key=lambda n: -(sv.get(n) or 0))[:100]
-        chosen = names[:NAMES_SEARCH]
-        con.executemany("INSERT OR IGNORE INTO names(phrase,name,sv,search,same) VALUES(?,?,?,?,1)",
-                        [(phrase, n, sv.get(n), int(n in chosen)) for n in names])
+        con.executemany("INSERT OR IGNORE INTO names(phrase,name,sv,search,same) VALUES(?,?,?,0,1)",
+                        [(phrase, n, sv.get(n)) for n in names])
         con.execute("UPDATE phrases SET names_at=? WHERE phrase=?", (now(), phrase))
-        print("NAMES %s same=%d search=%s" % (phrase, len(names), "; ".join(chosen) or "-"))
+        print("NAMES %s same=%d" % (phrase, len(names)))
         names_done(con, phrase)
 
 
@@ -786,11 +837,26 @@ def cmd_name_read(con, phrase, name, path, positions):
         names_done(con, phrase)
 
 
+def names_pick(con, phrase):
+    """True once the names to search on Amazon are chosen: when every name has its Helium chart, the NAMES_SEARCH
+    with the highest average among those people search at all (any search counts, owner 2026-12-08)."""
+    if con.execute("SELECT names_picked FROM phrases WHERE phrase=?", (phrase,)).fetchone()[0]:
+        return True
+    if con.execute("SELECT 1 FROM names WHERE phrase=? AND same=1 AND sv_avg IS NULL", (phrase,)).fetchone():
+        return False
+    chosen = [r[0] for r in con.execute("SELECT name FROM names WHERE phrase=? AND same=1 AND sv_since IS NOT NULL "
+                                        "ORDER BY sv_avg DESC, name LIMIT ?", (phrase, NAMES_SEARCH))]
+    con.executemany("UPDATE names SET search=1 WHERE phrase=? AND name=?", [(phrase, n) for n in chosen])
+    con.execute("UPDATE phrases SET names_picked=1 WHERE phrase=?", (phrase,))
+    print("PICK %s search=%s" % (phrase, "; ".join(chosen) or "-"))
+    return True
+
+
 def names_done(con, phrase, force=False):
     """Once every name to search has its page read (force: what was read so far), the seller count is the union of
     the phrase's competitors and the names' ones, and the owner's rules decide again."""
     row = con.execute("SELECT * FROM phrases WHERE phrase=? AND status='names'", (phrase,)).fetchone()
-    if not row or (row["names_at"] is None and not force):
+    if not row or (row["names_at"] is None and not force) or not (names_pick(con, phrase) or force):
         return
     todo = con.execute("SELECT asins FROM names WHERE phrase=? AND search=1", (phrase,)).fetchall()
     if not force and any(r["asins"] is None for r in todo):
@@ -830,10 +896,10 @@ def names_stale(con):
 
 
 def names_shown(con, phrase):
-    """The other names listed for a winner: same product, and not one Helium's chart shows no searches for (a name the
-    model knew but shoppers never type), search volume highest first."""
+    """The other names listed for a winner: same product, and not one Helium's chart shows no search at all for (a name
+    the model knew but shoppers never type), search volume highest first."""
     return con.execute("SELECT name, coalesce(sv_avg, sv) sv, search FROM names WHERE phrase=? AND same=1 "
-                       "AND coalesce(sv_avg, sv, -1) != 0 ORDER BY coalesce(sv_avg, sv) IS NULL, coalesce(sv_avg, sv) DESC, "
+                       "AND NOT (sv_avg IS NOT NULL AND sv_since IS NULL) ORDER BY coalesce(sv_avg, sv) IS NULL, coalesce(sv_avg, sv) DESC, "
                        "name LIMIT ?", (phrase, NAMES_SHOW)).fetchall()
 
 
@@ -951,6 +1017,10 @@ USAGE = """commands:
   review-fail PHRASE REASON     the final review takes a passing phrase out
   to-asin                       would-be winners waiting for Cerebro's reverse-ASIN list: phrase<TAB>ASIN,...
   asin-import PHRASE CSV        that list ('' = none: the names model gets the competitors' titles only)
+  to-kw                         would-be winners of 1-2 words waiting for Cerebro's keywords of the phrase itself
+  kw-import PHRASE CSV          those keywords ('' = none)
+  to-suggest                    would-be winners of 3+ words waiting for Amazon's suggestions: phrase<TAB>prefix|prefix
+  suggest-apply PHRASE FILE|-   those suggestions, a JSON list of strings
   to-names [LIMIT]              JSON for the names model: phrase, product, competitor titles, keywords [[keyword, sv]]
   names-apply FILE|-            save {"items":[{"phrase","same":[...]}]}; the top NAMES_SEARCH go to Amazon
   to-names-search               other names waiting for their Amazon page and read: phrase<TAB>name
@@ -1008,6 +1078,14 @@ def main(argv):
             cmd_to_asin(con)
         elif cmd == "asin-import":
             cmd_asin_import(con, args[0], args[1] if len(args) > 1 else "")
+        elif cmd == "to-kw":
+            cmd_to_kw(con)
+        elif cmd == "kw-import":
+            cmd_kw_import(con, args[0], args[1] if len(args) > 1 else "")
+        elif cmd == "to-suggest":
+            cmd_to_suggest(con)
+        elif cmd == "suggest-apply":
+            cmd_suggest_apply(con, args[0], args[1])
         elif cmd == "to-names":
             cmd_to_names(con, int(args[0]) if args else 4)
         elif cmd == "names-apply":
