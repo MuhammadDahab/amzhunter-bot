@@ -20,4 +20,4 @@ with a brand, trademark, licensed character, store name, model number, or the ti
 ("ocarina of time"); PHRASE itself. When unsure, leave it out.
 
 Reply with ONLY this JSON object, no other text, highest search volume first, at most 40 keywords:
-{"items": [{"phrase": "<PHRASE exactly as given>", "same": ["<keyword>", ...]}]}
+{"items": [{"phrase": "<PHRASE exactly as given>", "what": "<one sentence: what this product is and how it works, and the look-alikes that are not it>", "same": ["<keyword>", ...]}]}

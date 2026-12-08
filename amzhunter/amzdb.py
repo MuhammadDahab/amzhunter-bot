@@ -148,7 +148,7 @@ def connect():
                       ("fees", "REAL"), ("profit", "REAL"), ("weight_kg", "REAL"), ("img", "TEXT"), ("note", "TEXT"), ("img_url", "TEXT"),
                       ("positions", "TEXT"), ("ship_kg", "REAL"), ("asin_csv", "TEXT"), ("names_at", "TEXT"),
                       ("sv_avg", "INTEGER"), ("sv_months", "TEXT"), ("sv_since", "TEXT"), ("kw_csv", "TEXT"), ("suggest", "TEXT"),
-                      ("names_picked", "INTEGER")):
+                      ("names_picked", "INTEGER"), ("what", "TEXT")):
         if col not in have:
             con.execute("ALTER TABLE phrases ADD COLUMN %s %s" % (col, kind))
     have = [r[1] for r in con.execute("PRAGMA table_info(names)")]
@@ -803,16 +803,17 @@ def cmd_names_apply(con, src):
         names = sorted(names, key=lambda n: -(sv.get(n) or 0))[:100]
         con.executemany("INSERT OR IGNORE INTO names(phrase,name,sv,search,same) VALUES(?,?,?,0,1)",
                         [(phrase, n, sv.get(n)) for n in names])
-        con.execute("UPDATE phrases SET names_at=? WHERE phrase=?", (now(), phrase))
+        con.execute("UPDATE phrases SET names_at=?, what=? WHERE phrase=?", (now(), (it.get("what") or "")[:400] or None, phrase))
         print("NAMES %s same=%d" % (phrase, len(names)))
         names_done(con, phrase)
 
 
 def cmd_to_names_search(con):
-    """Other names waiting for their Amazon page and its read: phrase<TAB>name."""
-    for r in con.execute("SELECT n.phrase, n.name FROM names n JOIN phrases p ON p.phrase=n.phrase "
+    """Other names waiting for their Amazon page and its read: phrase<TAB>name<TAB>what the product is (the names
+    model's definition, so the page read does not count a look-alike: 2 rain collectors as solar stills, 2026-12-08)."""
+    for r in con.execute("SELECT n.phrase, n.name, p.what FROM names n JOIN phrases p ON p.phrase=n.phrase "
                          "WHERE p.status='names' AND n.search=1 AND n.asins IS NULL ORDER BY p.checked_at"):
-        print("%s\t%s" % (r["phrase"], r["name"]))
+        print("%s\t%s\t%s" % (r["phrase"], r["name"], (r["what"] or "").replace("\t", " ").replace("\n", " ")))
 
 
 def cmd_name_read(con, phrase, name, path, positions):

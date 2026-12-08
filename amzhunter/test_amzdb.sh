@@ -166,7 +166,7 @@ assert g["titles"] == ["glass mailbox lid"] and g["keywords"][0] == ["mailbox", 
 assert ["tiny glass lid", 50] in g["keywords"] and "glass mailbox lid" not in [k for k, v in g["keywords"]]   # any search / never itself
 assert ["mailbox lid cover", None] in g["keywords"], g   # Amazon suggestions have no number
 assert "glass mailbox lid" in [k for k, v in d["brass mailbox lid"]["keywords"]]   # no reverse ASIN: our own Cerebro rows'
-echo '{"items":[{"phrase":"glass mailbox lid","names":["glass mailbox lid large","mail box glass lid","letterbox cover","post box cover","Letterbox  Covers","glass mailbox lid"]},
+echo '{"items":[{"phrase":"glass mailbox lid","what":"a glass lid for a mailbox","names":["glass mailbox lid large","mail box glass lid","letterbox cover","post box cover","Letterbox  Covers","glass mailbox lid"]},
   {"phrase":"brass mailbox lid","same":["brass letterbox"],"related":["mailbox","brass letterbox"]},{"phrase":"iron mailbox lid","related":["iron lid"]}]}' | $D names-apply - > $HOME/o5
 grep -qx "NAMES brass mailbox lid same=1" $HOME/o5   # an old "related" list is ignored
 grep -qx "NAMES glass mailbox lid same=4" $HOME/o5
@@ -180,6 +180,7 @@ $D sv-apply $HOME/sv5.json > $HOME/o6
 grep -qx "PICK glass mailbox lid search=glass mailbox lid large; mail box glass lid; letterbox cover" $HOME/o6   # 0 now, searched in 2024
 grep -qx "PICK brass mailbox lid search=brass letterbox" $HOME/o6
 test "$($D to-names-search | grep -c '^glass')" = 3; test "$($D to-names)" = "[]"
+$D to-names-search | grep -qx "$(printf 'glass mailbox lid\tglass mailbox lid large\ta glass lid for a mailbox')"   # the page read gets what it is
 printf '{"results":[{"pos":1,"asin":"glass1","title":"Glass lid","img":"https://img/g1.jpg"},{"pos":2,"asin":"G3","title":"Mail box glass lid"},{"pos":3,"asin":"Q","title":"Mailbox"}]}' > $HOME/n1.json
 $D name-read "glass mailbox lid" "mail box glass lid" $HOME/n1.json "1,2" | grep -q "^NAME glass mailbox lid <- mail box glass lid competitors=2"
 $D name-read "glass mailbox lid" "letterbox cover" $HOME/n1.json "2" >/dev/null                             # the same listing again

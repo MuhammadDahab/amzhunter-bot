@@ -181,13 +181,15 @@ svfill() {   # owner 2026-12-07: search volume = the 3-month average of Helium's
 names_read() {   # other names' Amazon pages -> Sol: which listings sell the product of the phrase. Up to 4 side by side.
   local p q f s n=0 pos
   : > "$T/nread.tsv"
-  while IFS=$'\t' read -r p q; do
+  while IFS=$'\t' read -r p q w; do
     f="$A/serp/$(slug "$q").json"
     [ -n "$q" ] && fresh_serp "$f" || continue
     s="$T/nread-$(slug "$p")--$(slug "$q")"; once "$s" || continue
     { cat "$A/prompts/serp.md"
       printf '\nThe page below is the Amazon search for SEARCHED, another name shoppers use for the product of PHRASE:'
-      printf ' the competitors are the results that sell the product of PHRASE.\nPHRASE: %s\nSEARCHED: %s\nRESULTS:\n' "$p" "$q"
+      printf ' the competitors are the results that sell the product of PHRASE.\n'
+      [ -n "$w" ] && printf 'The product of PHRASE (a look-alike that is not it is no competitor): %s\n' "$w"
+      printf 'PHRASE: %s\nSEARCHED: %s\nRESULTS:\n' "$p" "$q"
       db titles "$f"; } > "$s.prompt"
     ask "$s.json" "$NREAD" "$s.prompt" $(shots "$f") > /dev/null &
     printf '%s\t%s\t%s\t%s\n' "$p" "$q" "$f" "$s.json" >> "$T/nread.tsv"
