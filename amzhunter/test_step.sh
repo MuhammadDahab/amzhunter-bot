@@ -119,9 +119,10 @@ $D seen "duck mailbox" | grep -q "'status': 'pass'"                # no other na
 test "$($AMAZON)" = "$Q"; grep -qx "trout mailbox" $HOME/searched; grep -q "for kids" $HOME/searched && exit 1   # related: listed only
 test "$($HUNTER)" = "$Q"; test "$(asked "Competitors =|.*|fish mailbox")" = 3
 $D seen "fish mailbox" | grep -q "'status': 'pass', 'reason': 'sellers counted on 1 other names'"
+echo '{"candidates":[{"n":1,"img":"http://x/old.jpg","title":"lab rig"}],"shots":[]}' > $A/images/fish-mailbox-web.json   # an old web search
 test "$($IMAGES)" = "$Q"; test -e $A/images/fish-mailbox.jpg; test -s $A/images/duck-mailbox-web.json
 echo '{"drop":[{"phrase":"duck mailbox","reason":"photo is a fish"}]}' > $HOME/ans/review.json
-test "$($HUNTER)" = "$Q"; test "$(asked "You pick|opencode-go deepseek-v4.1-flash|duck mailbox")" = 1
+test "$($HUNTER)" = "$Q"; test "$(asked "You pick|opencode-go deepseek-v4.1-flash|duck mailbox")" = 1; test "$(asked "You pick|.*|fish mailbox")" = 0   # it has Amazon's photo
 test -e $A/images/duck-mailbox.jpg; test "$(asked "last check|claude-main opus|.*|medium")" = 1
 test -s $A/state/send/mailbox.json; test ! -e $A/tg.py.sent        # the images worker sends it
 grep -q "🔍 trout mailbox — 5,000" $A/state/send/mailbox.json          # the names go under the card

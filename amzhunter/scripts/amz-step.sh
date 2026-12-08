@@ -209,7 +209,7 @@ pick() {   # winners with no Amazon photo: DeepSeek picks the web picture that s
   local p url j s n got did=1
   while IFS=$'\t' read -r p url; do
     j="$A/images/$(slug "$p")-web.json"
-    [ -n "$p" ] && [ -s "$j" ] || continue
+    [ -n "$p" ] && [ -z "$url" ] && [ -s "$j" ] || continue   # an Amazon photo wins over an old web search (2026-12-08)
     s="$T/pick-$(slug "$p")"; once "$s" || continue
     { cat "$A/prompts/pick.md"; printf '\nPHRASE: %s\nPICTURES:\n' "$p"
       /usr/bin/python3 -c 'import json,sys
@@ -352,9 +352,9 @@ images)  # the finished niche reports go out; every winner gets a photo: Amazon'
   browser_up
   while IFS=$'\t' read -r p url; do
     [ -n "$p" ] || continue
-    [ -s "$A/images/$(slug "$p")-web.json" ] && continue   # waiting for the hunter's PICK
     got=""; [ -n "$url" ] && got=$("$A/tools/fetch-image.sh" "$url" "$A/images/$(slug "$p").jpg" 2>/dev/null | sed -n 's/^IMAGE //p')
-    [ -n "$got" ] && { db set-image "$p" "$got"; continue; }
+    [ -n "$got" ] && { db set-image "$p" "$got"; continue; }   # Amazon's photo first, even with an old web search
+    [ -s "$A/images/$(slug "$p")-web.json" ] && continue   # waiting for the hunter's PICK
     j=$("$A/tools/product-image.sh" "$p" 2>&1 | sed -n 's/^IMAGES \([^ ]*\) .*/\1/p' | tail -1)
     [ -n "$j" ] || db set-image "$p" ""   # the card goes out with "(no photo found)"
   done <<< "$need"
