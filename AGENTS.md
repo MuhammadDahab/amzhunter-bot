@@ -22,7 +22,7 @@ The repo:
 install.sh              copies amzhunter/ to ~/amzhunter and scripts/ to the Hermes profile, adds the cron jobs
 INSTALL.md              the install runbook (questions for the customer, steps, checks)
 setup/                  example secrets files
-docs/guide/             the owner's picture guide (HTML + one PNG per section), pinned to a commit
+docs/guide/             the owner's picture guide: amzhunter-guide.html, one PNG per <section> (how to render: its header)
 amzhunter/
   AGENTS.md             the bot's rule book (also read when the owner chats with the bot)
   amzdb.py              database, number rules (constants at the top) and every verdict

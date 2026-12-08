@@ -1,21 +1,211 @@
 <!doctype html>
-<html lang="ar-EG" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AMZHunter — الدليل المصوّر</title><style>
-*{box-sizing:border-box}body{margin:0;background:#06101c;color:#f1f7ff;font:20px/1.55 'Geeza Pro','Arial',sans-serif}main{max-width:780px;margin:auto;padding:16px}.panel{background-color:#0d1b2a;background-image:radial-gradient(ellipse at top right,#183a49,transparent 55%),linear-gradient(#20374944 1px,transparent 1px),linear-gradient(90deg,#20374944 1px,transparent 1px);background-size:auto,24px 24px,24px 24px;border:1px solid #35516a;border-radius:24px;padding:28px 32px;margin:0 0 16px;overflow-wrap:break-word}.tag{color:#8df4db;font-size:16px;font-weight:bold;display:flex;justify-content:space-between;gap:10px}h1,h2{font-size:40px;margin:6px 0;line-height:1.25}p{margin:0}.intro{color:#c0d1e3;margin:0 0 16px}.flow{list-style:none;margin:0;padding:0;display:grid;gap:8px;counter-reset:stage}.flow li,.row{display:flex;align-items:center;gap:14px;background:#122638;border:1px solid #365068;padding:8px 12px;border-radius:12px}.flow li:before{counter-increment:stage;content:'0' counter(stage);border-radius:10px;background:#113c42;color:#9ef9dd;min-width:38px;text-align:center;font:bold 16px/38px Arial}.flow strong,.block strong{display:block}.desc{color:#c6d6e6;font-size:18px}.note{background:#102f38;border-right:4px solid #58d9b5;padding:9px 12px;margin-top:13px;border-radius:8px;font-size:18px}.split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.block{background:#122638;border:1px solid #365068;border-radius:13px;padding:9px 12px}.block strong{color:#a5f7e0;margin-bottom:2px}.bands{display:grid;gap:6px;margin:10px 0}.row{padding:5px 10px}.pill{display:inline-block;color:#91f2d5;background:#123b3d;font-weight:bold;padding:2px 8px;border-radius:6px;min-width:64px;text-align:center}.mid{color:#ffdf8d;background:#42351a}.out{color:#ffb8c0;background:#462632}.demo{background:#102c38;border:1px dashed #5caaad;padding:11px 14px;border-radius:13px;margin-bottom:10px}.demo h3{margin:0;color:#a5f7e0;font-size:24px}.demo p{margin:3px 0}.foot{color:#9bb3c8;font-size:14px;margin-top:11px}code,bdi{unicode-bidi:isolate}code{font-size:.85em;color:#8df4db}@media(max-width:515px){main{padding:8px}.panel{padding:19px 15px}h1,h2{font-size:31px}.split{grid-template-columns:1fr}.row{align-items:baseline}.desc{font-size:17px}}
+<html lang="ar-EG" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>amzhunter: الشرح المصوّر</title>
+<!-- كل <section> صورة: amzhunter-<id>.png. بتترسم على الماك (خط SF Arabic) بـ Chrome headless:
+     --force-device-scale-factor=2 --window-size=948,2000، وبعدها تتقص على حدود الـ section. -->
+<style>
+@font-face{font-family:"Hunt";src:local("SF Arabic"),url("file:///System/Library/Fonts/SFArabic.ttf");font-weight:100 900}
+@font-face{font-family:"Hunt Round";src:local("SF Arabic Rounded"),url("file:///System/Library/Fonts/SFArabicRounded.ttf");font-weight:100 900}
+:root{--page:#E8EDF3;--paper:#fff;--ink:#102033;--muted:#5A6A7E;--line:#D9E1EA;
+  --amber:#F59E0B;--amber-bg:#FFF4DE;--go:#15803D;--go-bg:#E2F3E7;--wait:#B45309;--wait-bg:#FDEFD8;--stop:#B42318;--stop-bg:#FDE6E3;
+  --tg:#3390EC;--chat:#D6E5C9}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:24px/1.55 "Hunt","Geeza Pro",sans-serif}
+main{max-width:900px;margin:0 auto;padding:24px}
+section{background:var(--paper);border-radius:32px;padding:52px 56px 40px;margin-bottom:24px}
+h2{font:800 56px/1.15 "Hunt Round","Hunt",sans-serif;margin:0 0 12px}
+.lead{color:var(--muted);font-size:27px;margin:0 0 36px}
+.foot{color:var(--muted);font-size:18px;margin:32px 0 0}
+b{font-weight:700}
+
+/* ١: القمع */
+.funnel{display:flex;flex-direction:column;align-items:center}
+.stage{display:flex;align-items:center;gap:22px;padding:20px 34px;border-radius:22px;background:var(--bg)}
+.stage .ico{font-size:44px;line-height:1}
+.stage b{display:block;font-size:29px}
+.stage span{display:block;color:#33465C;font-size:23px}
+.drop{color:var(--stop);font-size:21px;margin:10px 0 12px;display:flex;gap:10px;align-items:baseline;max-width:86%}
+.drop:before{content:"✕";font-weight:800}
+.stage.win{background:var(--amber);box-shadow:0 10px 0 #E08A00}
+.stage.win span{color:#4A2A00}
+.memory{margin-top:34px;background:var(--amber-bg);border-radius:20px;padding:20px 26px;font-size:23px}
+
+/* ٢: الشروط */
+.lights{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:22px}
+.light{border-radius:24px;padding:22px 22px 24px;background:var(--bg);color:var(--fg)}
+.light .n{font:800 36px/1.2 "Hunt Round","Hunt",sans-serif}
+.light .dots{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 16px;min-height:52px;align-content:flex-start}
+.light .dots i{width:19px;height:19px;border-radius:6px;background:var(--fg)}
+.light b{display:block;font-size:28px}
+.light span{display:block;font-size:22px;color:var(--ink)}
+.cap{font-size:21px;color:var(--muted);margin:0 0 30px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.box{border:2px solid var(--line);border-radius:24px;padding:24px 26px}
+.box h3{font:800 28px/1.3 "Hunt Round","Hunt",sans-serif;margin:0 0 6px}
+.box p{margin:0;font-size:21px;color:#33465C}
+.bars{display:flex;align-items:flex-end;gap:14px;height:170px;margin:18px 0 6px;position:relative;border-bottom:2px solid var(--line)}
+.bars .bar{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
+.bars .bar i{display:block;width:100%;border-radius:10px 10px 0 0;background:#9DB5D1}
+.bars .bar em{font-style:normal;font-weight:700;font-size:21px}
+.bars .min{position:absolute;inset-inline:0;border-top:3px dashed var(--go);font-size:18px;color:var(--go);font-weight:700}
+.bars .min span{position:absolute;inset-inline-start:0;top:-30px;background:var(--paper);padding-inline-end:8px}
+.months{display:flex;gap:14px;font-size:18px;color:var(--muted);text-align:center}
+.months span{flex:1}
+.verdict{margin-top:14px;background:var(--stop-bg);color:var(--stop);border-radius:14px;padding:10px 16px;font-size:21px}
+.price{margin:18px 0 8px;height:56px;border-radius:14px;background:#DCE6F1;display:flex;overflow:hidden;font-size:17px;font-weight:700}
+.price .ship{width:20%;background:var(--amber);display:flex;align-items:center;justify-content:center}
+.price .rest{flex:1;display:flex;align-items:center;justify-content:center;color:#33465C}
+.cheap{margin-top:16px;border-top:2px solid var(--line);padding-top:14px}
+.cheap div{font-size:21px;display:flex;gap:10px}
+.ok{color:var(--go);font-weight:800}.no{color:var(--stop);font-weight:800}
+.never{margin-top:18px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.never h3{font:800 26px/1 "Hunt Round","Hunt",sans-serif;margin:0 0 0 6px}
+.never span{background:var(--stop-bg);color:var(--stop);border-radius:999px;padding:6px 16px;font-size:20px;font-weight:600}
+
+/* ٣: تيليجرام */
+.tgwrap{display:grid;grid-template-columns:430px 1fr;gap:30px;align-items:start}
+.phone{border-radius:28px;overflow:hidden;border:2px solid var(--line);background:var(--chat)}
+.tghead{background:#fff;display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid var(--line)}
+.tghead .av{width:44px;height:44px;border-radius:50%;background:var(--tg);color:#fff;display:grid;place-items:center;font-size:24px}
+.tghead b{display:block;font-size:20px;line-height:1.2}.tghead small{color:var(--muted);font-size:16px}
+.chat{padding:16px 14px 18px;display:flex;flex-direction:column;gap:10px}
+.bubble{background:#fff;border-radius:18px;overflow:hidden;box-shadow:0 1px 1px rgba(16,32,51,.12)}
+.bubble svg{display:block;width:100%;height:auto}
+.cap2{padding:10px 14px 6px;font-size:18px;line-height:1.5}
+.ln{display:flex;gap:8px;align-items:baseline}
+.ln bdi{flex:1}
+.k{flex:none;width:24px;height:24px;border-radius:50%;background:var(--amber);color:#3D2400;font:800 15px/24px sans-serif;text-align:center}
+.time{color:#8696A8;font-size:13px;text-align:left;padding:0 12px 6px}
+.reply{padding:8px 14px 10px;font-size:17px;line-height:1.5}
+.quote{border-inline-start:3px solid var(--tg);background:#EEF5FD;border-radius:6px;padding:3px 10px;margin-bottom:6px;font-size:15px;color:var(--tg)}
+.reply .en{direction:ltr;text-align:right}
+.ln bdi{text-align:right}
+.legend{display:flex;flex-direction:column;gap:16px;padding-top:6px}
+.legend .row{display:flex;gap:14px;align-items:flex-start}
+.legend .k{width:34px;height:34px;font-size:19px;line-height:34px;margin-top:2px}
+.legend b{display:block;font-size:24px;line-height:1.3}
+.legend p{margin:0;font-size:20px;color:#33465C;line-height:1.45}
+.also{margin-top:28px;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.also div{background:var(--page);border-radius:18px;padding:16px 20px;font-size:20px}
+.tag{display:inline-block;background:var(--amber-bg);color:#8A4B00;border-radius:999px;padding:2px 12px;font-size:16px;font-weight:700;margin-bottom:10px}
 </style></head><body><main>
-<section class="panel" id="journey"><div class="tag"><span>دليل مصوّر: ١ من ٣</span><bdi>AMZHunter</bdi></div><h1>من كلمة بحث لفرصة على أمازون</h1><p class="intro">البوت بيدوّر على منتج محدد عليه طلب ومنافسته قليلة في أمازون أمريكا. الترشيح مش ضمان للبيع.</p><ol class="flow">
-<li><div><strong>يجمع عبارات البحث</strong><p class="desc">يبدأ بمجالات البحث اللي اخترتها، ويجيب عبارات من <bdi>Helium 10 / Cerebro</bdi>.</p></div></li>
-<li><div><strong>يفرز العبارات ويقيس الطلب</strong><p class="desc">يستبعد الكلام العام والمنتجات المستبعدة، ويحسب متوسط البحث لآخر ٣ شهور.</p></div></li>
-<li><div><strong>يفحص أول صفحة في أمازون أمريكا</strong><p class="desc">يعدّ عروض نفس المنتج غير المموّلة. لو العبارة مرشحة، نموذج تاني يراجع العدّ بشكل مستقل.</p></div></li>
-<li><div><strong>يتأكد إن المنتج مش بيتباع باسم تاني</strong><p class="desc">يفحص لحد ٣ أسماء بديلة عليها أعلى طلب، ويدمج العروض بدون تكرار نفس معرّف المنتج <bdi>(ASIN)</bdi>.</p></div></li>
-<li><div><strong>يراجع الصورة والأرقام قبل الإرسال</strong><p class="desc">لو الفرصة عدّت المراجعة الأخيرة، البوت يبعت كارت بالصورة على تيليجرام.</p></div></li></ol>
-<p class="note">خلف الكواليس: خمس مهام بتشتغل بالتوازي — جمع الكلمات، فرزها، جلب صفحات أمازون، تحليل النتائج، وتجهيز الصور والإرسال. قاعدة بيانات مشتركة تحفظ التقدّم وتمنع تكرار البحث.</p><p class="foot">من تعليمات المشروع وتنفيذ سير العمل — نسخة <bdi>a2c83d8</bdi></p></section>
-<section class="panel" id="rules"><div class="tag"><span>دليل مصوّر: ٢ من ٣</span><bdi>AMZHunter</bdi></div><h2>إمتى الكلمة تعدّي؟</h2><p class="intro">الأرقام دي حدود الفرز في نسخة الكود اللي اتراجعت؛ مش توقعات للبيع.</p>
-<div class="split"><div class="block"><strong>منتج واحد واضح</strong><p class="desc">كلمتين أو أكتر. مش فئة عامة، ولا ماركة أو اسم محمي، ولا أكل أو شرب أو منتج مقيّد أو له صلاحية.</p></div><div class="block"><strong>طلب ومنافسة مبدئية</strong><p class="desc">أكتر من ٨٠٠ ولحد ٤٠٬٠٠٠ بحث شهريًا بمتوسط ٣ شهور (الشهر الناقص = صفر). كثافة العناوين أقل من ٢، والمنتجات المنافسة في <bdi>Cerebro</bdi> أقل من ١٬٠٠٠.</p></div></div>
-<div class="bands" aria-label="قواعد عروض أمازون"><div class="row"><bdi class="pill">٠–٢</bdi><span>منافسين: يعدّي شرط المنافسة لو باقي الشروط اتحققت.</span></div><div class="row"><bdi class="pill mid">٣–٦</bdi><span>منافسين: لازم متوسط البحث يكون ١٠٬٠٠٠ أو أكتر.</span></div><div class="row"><bdi class="pill out">٧+</bdi><span>منافسين: مرفوض، حتى لو الطلب عالي.</span></div></div>
-<div class="split"><div class="block"><strong>الشحن والربح</strong><p class="desc">الشحن مايزدش عن ٢٠٪ من سعر البيع ولا عن تكلفة الوحدة. الحساب على الأكبر من الوزن الفعلي والحجمي، من غير حد ثابت للوزن. لو التكاليف معروفة، لازم يبقى فيه ربح للمنتج غير الموسمي.</p></div><div class="block"><strong>أقل من ١٥ دولارًا</strong><p class="desc">للمنتج غير الموسمي: صفر منافسين وإجمالي التكلفة ٧ دولارات أو أقل، أو منافس واحد والربح أعلى من ٧ دولارات. غير كده يترفض.</p></div></div>
-<p class="foot">المرجع عند اختلاف الشرح: قواعد القرار الفعلية في <bdi>amzdb.py</bdi> — نسخة <bdi>a2c83d8</bdi></p></section>
-<section class="panel" id="telegram"><div class="tag"><span>دليل مصوّر: ٣ من ٣</span><bdi>AMZHunter</bdi></div><h2>إيه اللي هتشوفه في تيليجرام؟</h2><p class="intro">كارت بصورة للفرصة المقبولة، مش تقرير بكل كلمة اتفحصت.</p>
-<div class="demo"><div class="tag">مثال تعليمي، مش نتيجة حقيقية</div><h3>حامل أقلام على شكل سحابة</h3><p class="desc">متوسط البحث: ١٢٬٠٠٠ شهريًا — المنافسون المطابقون: ٤</p><p>٤ منافسين مع ١٢٬٠٠٠ بحث يعدّوا <strong>شرط المنافسة</strong>، لكن السعر والشحن وباقي الفلاتر لسه بتحدد النتيجة.</p></div>
-<div class="split"><div class="block"><strong>الكارت بيقولك إيه؟</strong><p class="desc">الكلمة، عدد المنافسين، ومتوسط أسعارهم. لو مفيش منافسين: ⭐ وسعر تقديري. كمان بيظهر متوسط البحث، وإمتى الناس بدأت تدور عليه لو البيانات متاحة.</p></div><div class="block"><strong>إيه اللي يظهر لوحده؟</strong><p class="desc">الموسمي في قائمة منفصلة بعدد المنافسين. والأسماء البديلة في رد على الكارت؛ 🔍 معناها إن الاسم اتفحص واتحسبت عروضه. التنبيه فقط لو محتاج تتدخل.</p></div></div>
-<p class="note">لما تسأل الوكيل: «ضيف مجال بحث»، «ورّيني حالة البوت»، «هات نتائج المجال»، «دوّرت على الكلمة دي قبل كده؟»، أو «استبعد المجال ده».</p><p class="foot">من قواعد الإرسال وتعليمات أوامر المالك — نسخة <bdi>a2c83d8</bdi> — مفيش لقطات من حسابات أو بيانات تشغيل حقيقية.</p></section>
+
+<section id="journey">
+  <h2>إزاي البوت بيلاقي منتج؟</h2>
+  <p class="lead">بيبدأ بآلاف الكلمات، وكل خطوة بتشيل اللي مش نافع. اللي يوصل لآخر القمع بس هو اللي بيوصلك.</p>
+  <div class="funnel">
+    <div class="stage" style="width:100%;--bg:#DDE7F3"><div class="ico">🔎</div><div><b>بيجيب الكلمات من Helium 10</b><span>كل كلمات البحث اللي ليها علاقة بالنيش</span></div></div>
+    <p class="drop">بيتشال: أقل من 800 بحث في الشهر أو أكتر من 40,000، والمنافسة العالية</p>
+    <div class="stage" style="width:93%;--bg:#D2DFEF"><div class="ico">🧠</div><div><b>الذكاء الاصطناعي بيقرا كل كلمة</b><span>أقل 150 كلمة في المنافسة من كل نيش</span></div></div>
+    <p class="drop">بيتشال: الكلام العام، البراندات، الأكل والشرب، وأي حاجة ليها صلاحية</p>
+    <div class="stage" style="width:86%;--bg:#C6D6EA"><div class="ico">🛒</div><div><b>بيفتح أمازون أمريكا</b><span>أول 20 كلمة، ويعدّ البايعين من صور المنتجات</span></div></div>
+    <p class="drop">بيتشال: 7 بايعين أو أكتر، والشحن الغالي، والمنتج اللي مش بيكسب</p>
+    <div class="stage" style="width:79%;--bg:#BACDE5"><div class="ico">🔁</div><div><b>بيدوّر على أسماء تانية</b><span>لحد 3 أسماء الناس بتدوّر بيها، ويعدّ بايعينها</span></div></div>
+    <p class="drop">بيتشال: منتج طلع له بايعين كتير باسم تاني</p>
+    <div class="stage" style="width:72%;--bg:#AEC4E0"><div class="ico">👀</div><div><b>مراجعة أخيرة</b><span>موديل قوي بيبص على الصورة والأرقام</span></div></div>
+    <p class="drop">بيتشال: صورة مش للمنتج، أو أرقام مش راكبة على بعض</p>
+    <div class="stage win" style="width:65%"><div class="ico">📩</div><div><b>كارت على تيليجرام</b><span>صورة المنتج والأرقام اللي محتاجها</span></div></div>
+  </div>
+  <p class="memory">البوت شغال لوحده طول اليوم، وفاكر كل كلمة فحصها، فمفيش كلمة بتتفحص مرتين. ولما نيش يخلص، بيكمّل على نيش جديد لقاه في الكلمات.</p>
+  <p class="foot">القواعد من amzdb.py في الريبو، ديسمبر 2026</p>
+</section>
+
+<section id="rules">
+  <h2>إمتى المنتج يعدّي؟</h2>
+  <p class="lead">الشروط دي كلها لازم تتحقق مع بعض.</p>
+  <div class="lights">
+    <div class="light" style="--bg:var(--go-bg);--fg:var(--go)"><div class="n">من 0 لـ 2</div><div class="dots"><i></i><i></i></div><b>يعدّي</b><span>بأي طلب فوق 800</span></div>
+    <div class="light" style="--bg:var(--wait-bg);--fg:var(--wait)"><div class="n">من 3 لـ 6</div><div class="dots"><i></i><i></i><i></i><i></i><i></i><i></i></div><b>يعدّي بشرط</b><span>10,000 بحث في الشهر أو أكتر</span></div>
+    <div class="light" style="--bg:var(--stop-bg);--fg:var(--stop)"><div class="n">7 أو أكتر</div><div class="dots"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><b>مرفوض</b><span>حتى لو الطلب عالي</span></div>
+  </div>
+  <p class="cap">المربعات دي البايعين: كل بايع منتجه هو نفس المنتج في الصفحة الأولى، مش أي إعلان.</p>
+  <div class="grid2">
+    <div class="box">
+      <h3>الطلب</h3>
+      <p>متوسط البحث في آخر 3 شهور لازم يكون أكتر من 800 ولحد 40,000 في الشهر. الشهر اللي مفيهوش بيانات بيتحسب صفر.</p>
+      <div class="bars">
+        <div class="min" style="bottom:calc(800 / 900 * 100%)"><span>الحد 800</span></div>
+        <div class="bar"><em>400</em><i style="height:calc(400 / 900 * 100%)"></i></div>
+        <div class="bar"><em>500</em><i style="height:calc(500 / 900 * 100%)"></i></div>
+        <div class="bar"><em>550</em><i style="height:calc(550 / 900 * 100%)"></i></div>
+      </div>
+      <div class="months"><span>من 3 شهور</span><span>من شهرين</span><span>الشهر ده</span></div>
+      <p class="verdict">المتوسط 483، أقل من 800، فالكلمة بتتشال.</p>
+    </div>
+    <div class="box">
+      <h3>الشحن والسعر</h3>
+      <p>الشحن من الصين لمخزن أمازون 3 دولار لكل كيلو، على الوزن الأكبر: الحقيقي ولا الحجمي.</p>
+      <div class="price"><div class="ship">6 دولار</div><div class="rest">سعر البيع 30 دولار</div></div>
+      <p>البرتقالي هو الشحن: لازم ميعديش 20% من السعر، ولا يبقى أغلى من المنتج نفسه.</p>
+      <div class="cheap">
+        <h3>أقل من 15 دولار؟</h3>
+        <div><span class="ok">✓</span><span>مفيش بايعين، والتكلفة كلها 7 دولار أو أقل</span></div>
+        <div><span class="ok">✓</span><span>بايع واحد، والمكسب أكتر من 7 دولار</span></div>
+        <div><span class="no">✕</span><span>غير كده مرفوض</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="never"><h3>ممنوع دايمًا:</h3><span>براند أو اسم محمي</span><span>أكل وشرب</span><span>ليه تاريخ صلاحية</span><span>منتج مقيّد</span><span>فئة عامة مش منتج واحد</span><span>كبير أو تقيل على سعره</span><span>المجالات اللي انت رافضها</span></div>
+  <p class="cap" style="margin:22px 0 0">ومن Helium كمان: كثافة العناوين أقل من 2، والمنتجات المنافسة أقل من 1,000.</p>
+  <p class="foot">القواعد من amzdb.py في الريبو، ديسمبر 2026</p>
+</section>
+
+<section id="telegram">
+  <h2>إزاي تقرا الكارت؟</h2>
+  <p class="lead">كل منتج يعدّي بيوصلك في كارت زي ده على جروب تيليجرام.</p>
+  <div class="tgwrap">
+    <div class="phone">
+      <div class="tghead"><div class="av">🛒</div><div><b>فرص أمازون</b><small>البوت</small></div></div>
+      <div class="chat">
+        <div class="bubble">
+          <svg viewBox="0 0 430 250" role="img" aria-label="صورة توضيحية لحامل أقلام على شكل سحابة">
+            <rect width="430" height="250" fill="#EAF2FA"/>
+            <ellipse cx="215" cy="222" rx="128" ry="11" fill="#CBD9E7"/>
+            <g transform="rotate(-14 180 150)"><rect x="172" y="34" width="16" height="130" rx="7" fill="#F59E0B"/><path d="M172 40 L180 16 L188 40Z" fill="#7A4A00"/></g>
+            <g><rect x="207" y="22" width="16" height="140" rx="7" fill="#3390EC"/><path d="M207 28 L215 4 L223 28Z" fill="#163E6B"/></g>
+            <g transform="rotate(12 250 150)"><rect x="242" y="40" width="16" height="124" rx="7" fill="#E5484D"/><path d="M242 46 L250 22 L258 46Z" fill="#7A1C1F"/></g>
+            <g fill="#B7CCE0"><circle cx="158" cy="164" r="47"/><circle cx="215" cy="146" r="60"/><circle cx="273" cy="166" r="45"/><rect x="112" y="160" width="206" height="62" rx="31"/></g>
+            <g fill="#fff"><circle cx="158" cy="164" r="43"/><circle cx="215" cy="146" r="56"/><circle cx="273" cy="166" r="41"/><rect x="116" y="164" width="198" height="54" rx="27"/></g>
+            <circle cx="196" cy="176" r="5" fill="#102033"/><circle cx="234" cy="176" r="5" fill="#102033"/>
+            <path d="M205 190 Q215 199 225 190" stroke="#102033" stroke-width="4" fill="none" stroke-linecap="round"/>
+            <circle cx="184" cy="190" r="7" fill="#FFC9CF"/><circle cx="246" cy="190" r="7" fill="#FFC9CF"/>
+          </svg>
+          <div class="cap2">
+            <div class="ln"><span class="k">1</span><bdi><b>cloud pen holder</b></bdi></div>
+            <div class="ln"><span class="k">2</span><bdi>عدد البائعين: 2</bdi></div>
+            <div class="ln"><span class="k">3</span><bdi>متوسط السيرش فوليوم (آخر 3 شهور): 3,450</bdi></div>
+            <div class="ln"><span class="k">4</span><bdi>متوسط السعر: 16.99 دولار</bdi></div>
+            <div class="ln"><span class="k">5</span><bdi>بدأ البحث عنه: من حوالي سنتين (2024-11)</bdi></div>
+            <div class="ln"><span class="k">6</span><bdi>كلمات تانية لنفس المنتج: 4 (تحت الكارت)</bdi></div>
+          </div>
+          <div class="time">10:42</div>
+        </div>
+        <div class="bubble reply">
+          <div class="quote">cloud pen holder</div>
+          <div>🔑 كلمات بتوصف المنتج نفسه:</div>
+          <div class="en">🔍 cloud pencil holder — 2,100</div>
+          <div class="en">🔍 cloud pen cup — 1,300</div>
+          <div class="en">🔍 cute cloud desk organizer — 640</div>
+          <div class="en">cloud shaped pen holder — 410</div>
+          <div>🔍 = بائعينها اتعدّوا ضمن عدد البائعين</div>
+        </div>
+      </div>
+    </div>
+    <div class="legend">
+      <span class="tag">مثال للتوضيح، مش منتج حقيقي</span>
+      <div class="row"><span class="k">1</span><div><b>الكلمة</b><p>اللي الناس بتكتبها في بحث أمازون أمريكا، عشان كده بالإنجليزي.</p></div></div>
+      <div class="row"><span class="k">2</span><div><b>البايعين</b><p>اللي بيبيعوا نفس المنتج في الصفحة الأولى، بالكلمة دي وبالأسماء التانية.</p></div></div>
+      <div class="row"><span class="k">3</span><div><b>الطلب</b><p>متوسط البحث في الشهر، من آخر 3 شهور.</p></div></div>
+      <div class="row"><span class="k">4</span><div><b>السعر</b><p>متوسط سعر البايعين. لو مفيش بايعين خالص بيظهر ⭐ قبل الكلمة، وسعر متوقع من منتجات شبهه.</p></div></div>
+      <div class="row"><span class="k">5</span><div><b>من إمتى بيدوّروا عليه</b><p>يقولك المنتج طلبه جديد ولا قديم.</p></div></div>
+      <div class="row"><span class="k">6</span><div><b>الأسماء التانية</b><p>في رد تحت الكارت. 🔍 جنب الاسم معناها إن بايعينه اتعدّوا.</p></div></div>
+    </div>
+  </div>
+  <div class="also">
+    <div>🎄 المنتجات الموسمية بتيجي في رسالة لوحدها، بعدد البايعين بس.</div>
+    <div>⚠️ رسالة تانية مش هتوصلك غير لما حاجة تحتاج إيدك، زي تسجيل دخول Helium.</div>
+  </div>
+  <p class="foot">شكل الكارت من amzdb.py في الريبو، ديسمبر 2026</p>
+</section>
+
 </main></body></html>

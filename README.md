@@ -11,11 +11,11 @@
 
 ## شرح مصوّر
 
-![من كلمة بحث لفرصة على أمازون](docs/guide/amzhunter-journey.png)
+![إزاي البوت بيلاقي منتج؟](docs/guide/amzhunter-journey.png)
 
-![إمتى الكلمة تعدّي؟](docs/guide/amzhunter-rules.png)
+![إمتى المنتج يعدّي؟](docs/guide/amzhunter-rules.png)
 
-![إيه اللي هتشوفه في تيليجرام؟](docs/guide/amzhunter-telegram.png)
+![إزاي تقرا الكارت؟](docs/guide/amzhunter-telegram.png)
 
 الصور التلاتة في صفحة واحدة بتفتح من غير إنترنت: `docs/guide/amzhunter-guide.html`
 
