@@ -1,0 +1,197 @@
+# Installing amzhunter (runbook for the installing agent)
+
+You are an agent (Claude Code, Codex or similar) running in a Terminal on the customer's Mac. Install the bot,
+configure it, and **prove it works with `tools/doctor.sh`** before you say it is done.
+
+Talk to the customer in their own language; for an Arabic speaker, use Egyptian Arabic. Keep commands in English.
+
+## Rules while installing
+
+- **Secrets:** write them straight into their files and never repeat them back, print them or commit them.
+  - The secrets: the Helium password, the Telegram token and the API keys.
+  - The files: `~/amzhunter/.secrets/`, `~/.hermes/.env` and `~/.hermes/profiles/amzhunter/.env`.
+- **The customer must do these steps themselves.** Tell them exactly what to click or run, then wait for them:
+  - browser logins (ChatGPT, Claude);
+  - installing the macOS profile in System Settings;
+  - the ego lite onboarding window;
+  - creating a Telegram bot.
+- **Helium 10:** never use any Helium 10 MCP or API key. The bot reaches Helium 10 only through the ego lite browser session.
+- **Run the checks in the Mac's own Terminal.** Over SSH, the macOS Keychain is locked, so Claude reports "Not logged in" even when it is logged in.
+
+## 1. Ask the customer first (all in one message)
+
+1. **Mac:** an Apple Silicon Mac that stays on and awake all day? It must be a Mac.
+2. **Models:** which of these do they have? At least one is needed.
+   - **ChatGPT Plus/Pro** → provider `openai-codex`.
+   - **Claude Pro/Max** → provider `claude-<name>`, for example `claude-bot`.
+   - **OpenCode Go key** → provider `opencode-go`.
+
+   With one provider, the bot runs every step on it and uses its cheaper model for the busy steps. With more than one, it splits the work, and one running out never stops the bot.
+3. **Helium 10:**
+   - the email and password of the account the bot will use (an account just for the bot is best);
+   - which account to use, if the login has several;
+   - the plan must include Cerebro.
+4. **Telegram:** a bot token from @BotFather (`/newbot`), and a group with that bot added as a member. Ask the customer to send any message in the group after adding the bot.
+5. **Helium email codes (optional):** if Helium sends a code by email at login, can the customer give a webhook that reads that mailbox (URL, header, key)?
+   - Without one, a person finishes those rare logins by hand in ego lite.
+   - The session is remembered, so this is rare.
+6. **Seed niches:** 5 to 10 one- or two-word product areas to start with, such as `mailbox`, `trash can` or `masher`.
+7. **Rules:** show the defaults below and ask if they want any changed. The default is to keep them.
+
+### Default rules
+
+| Rule | Default |
+|---|---|
+| Search volume, the average of the last 3 months | 801 to 40,000 |
+| Title Density | under 2 |
+| Competing Products | under 1,000 |
+| Sellers of this exact product on Amazon US page 1 | up to 2 at any search volume; 3 to 6 only with 10,000+ searches; 7+ never |
+| Price | $15 or more (a cheaper product passes only with almost no competition and a clear profit) |
+| Shipping cost | at most 20% of the price (by the larger of the real and the size weight); no fixed weight cap |
+| Never | brands, food or drink, anything with an expiry date, restricted items |
+
+The constants are at the top of `amzhunter/amzdb.py`:
+
+- `SV_MIN`, `SV_MAX`, `TD_MAX`, `COMPETING_MAX`
+- `MAX_COMPETITORS`, `FEW_COMPETITORS`, `SV_FOR_MORE`
+- `PRICE_MIN`, `SHIP_SHARE_MAX`
+
+If the customer wants the search volume range or Title Density changed, also change the Cerebro filters in `tools/cerebro-export.js` so they match.
+
+## 2. Programs
+
+Check each program, and install only what is missing.
+
+```bash
+xcode-select -p || xcode-select --install          # gives /usr/bin/python3
+command -v brew || /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+brew install jq git
+```
+
+- **Hermes Agent:** install it with the steps in https://github.com/NousResearch/hermes-agent, then check that `hermes --version` runs.
+- **ego lite and its CLI `ego-browser`:** the customer installs the ego lite app.
+  - `ego-browser nodejs` must run from the Terminal.
+  - Ask the customer to open ego lite once and finish its first-run onboarding window.
+
+## 3. The bot
+
+```bash
+git clone <this repository> ~/amzhunter-bot
+cd ~/amzhunter-bot && bash install.sh
+```
+
+`install.sh`:
+
+- puts the bot in `~/amzhunter`;
+- puts its role scripts in `~/.hermes/profiles/amzhunter/scripts`;
+- creates the Hermes profile `amzhunter` and the 5 cron jobs;
+- creates `~/amzhunter/.secrets/helium.json` from the example.
+
+**Helium 10:**
+
+1. Put `email` and `password` into `~/amzhunter/.secrets/helium.json`. Leave `account_name` and `account_id` empty.
+2. Run `~/amzhunter/tools/helium-ensure.sh`. It signs in, then fails with `active Helium account is "<name>" id=<id>`.
+3. If that is the account the customer wants, write that name and id into the file. If not, ask the customer to open Helium 10 in ego lite on the right account (Switch Accounts) and copy the `accountId=` number from the address bar.
+4. Run `helium-ensure.sh` again. It must print `OK account=<name> id=<id>`.
+5. If it prints `HUMAN: ...` about an email code, ask the customer to finish the login in ego lite (the space is named `amzhunter helium-ensure`), then run it again.
+
+**Optional email-code webhook:** copy `setup/n8n.json.example` to `~/amzhunter/.secrets/n8n.json` and fill it in.
+
+- The bot calls `GET <url>?to=<email>&after=<unix time>` with the header from the file.
+- It expects `{"found": true, "date": "<ISO time>", "code": "123456"}`, or `"approve_link"` in place of `"code"`.
+
+```bash
+chmod 700 ~/amzhunter/.secrets; chmod 600 ~/amzhunter/.secrets/*.json
+```
+
+## 4. Models
+
+Log in only the providers the customer has.
+
+| Provider | Setup |
+|---|---|
+| `openai-codex` | Run `hermes -p amzhunter auth add openai-codex`. The customer finishes the browser login. |
+| `claude-bot` | The customer runs `CLAUDE_CONFIG_DIR=~/.claude-bot claude` in a new Terminal window, types `/login`, finishes it, then quits. Never set `ANTHROPIC_API_KEY` for the bot. |
+| `opencode-go` | Add `OPENCODE_GO_API_KEY=<key>` to `~/.hermes/profiles/amzhunter/.env`. |
+
+Then write the chains from the providers they have, and check them:
+
+```bash
+python3 ~/amzhunter/tools/models-setup.py openai-codex claude-bot opencode-go   # only the ones they have
+~/amzhunter/tools/check-models.sh
+```
+
+`check-models.sh` calls every model once. Each step needs at least one `OK`.
+
+- A `FAIL` on a backup model is only a warning, but tell the customer.
+- "Not logged in" means the login step was not finished (or you ran the check over SSH).
+- A 429 or "usage limit" means that plan is spent right now. Its backups take over.
+
+**A provider not in the list** (for example OpenRouter or an API key that Hermes supports): write `~/amzhunter/config/models.env` by hand, in the same format. Use the same model choices:
+
+- page reads (VISION1, VISION2, NREAD, REVIEW) need a strong vision model;
+- JUDGE, NAMES and PICK can use a cheaper one.
+
+Then run `check-models.sh`.
+
+
+## 5. Telegram
+
+1. Add `TELEGRAM_BOT_TOKEN=<token>` to `~/.hermes/.env`.
+2. Get the group's chat id:
+
+   ```bash
+   curl -s "https://api.telegram.org/bot<token>/getUpdates" | jq '.result[].message.chat | select(.type!="private") | {id, title}'
+   ```
+
+   If the list is empty, ask the customer to send another message in the group and run it again.
+3. Add `TELEGRAM_HOME_CHANNEL=<id>` (it starts with `-100`) to `~/.hermes/profiles/amzhunter/.env`.
+
+## 6. Start the scheduler
+
+```bash
+hermes -p amzhunter gateway install     # runs the cron jobs in the background, also after a restart
+hermes -p amzhunter gateway status      # must say running
+```
+
+## 7. Prove it works
+
+```bash
+~/amzhunter/tools/doctor.sh --telegram-test
+```
+
+- Every line must be `OK`, and the last line must be `ALL OK`.
+- Fix each `FAIL` with the hint on its line, then run it again.
+- Ask the customer to confirm that the test line reached the Telegram group.
+- `doctor.sh` takes a few minutes: it opens the browser, Helium 10 and Amazon, calls every model, and runs the tests.
+
+## 8. Seed and watch the first run
+
+```bash
+python3 ~/amzhunter/amzdb.py seed "mailbox" "trash can" "masher"
+```
+
+Then watch for about 15 to 30 minutes:
+
+| Command | What it shows |
+|---|---|
+| `tail -f ~/amzhunter/state/models.log` | `judge ... ok`, `amazon ... SERP`, `hunter ... ok` lines appear |
+| `python3 ~/amzhunter/amzdb.py stats` | the counts move from `new` to `filtered`, `rejected`, `ok`, `fail` and `pass` |
+| `~/amzhunter/state/alerts.log` | must stay empty, or hold only lines you have handled |
+
+Tell the customer:
+
+- Winners are rare by design. Expect roughly one a day, not one an hour.
+- Each winner reaches the group as one card.
+- A ⚠️ line in the group means a person must act, for example a Helium login.
+
+## 9. Hand over
+
+Tell the customer:
+
+| Topic | What to tell them |
+|---|---|
+| Their files | `~/amzhunter`: rules in `AGENTS.md` and at the top of `amzdb.py`, prompts in `prompts/`, models in `config/models.env` |
+| Status, or adding niches | Open any agent and ask it to run `python3 ~/amzhunter/amzdb.py stats` or `... seed "<niche>"` (`amzhunter/AGENTS.md`, "When the owner asks in chat") |
+| Updates | `cd ~/amzhunter-bot && git pull && bash install.sh`. It never overwrites `.secrets/`, `data/` or `config/`. |
+| Changing models later | Run `models-setup.py` again with the new provider list, then `check-models.sh`. |

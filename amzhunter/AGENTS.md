@@ -1,0 +1,189 @@
+# amzhunter: keyword research rules
+
+Goal: find multi-word phrases that each describe ONE specific product and have low competition on
+Amazon US, so a new listing can reach page 1 at launch.
+
+## The owner's rules (2026-12-02)
+
+- A phrase has 2+ words and describes one product ("8 ball bean bag"), never a category
+  ("phone accessories", "xiaomi phones"): a broad phrase shows mixed products and won't convert.
+- No brand, trademark, licensed or otherwise protected words, and no protected or restricted products.
+- Cerebro numbers: Search Volume above 800 and at most 40,000; Title Density below 2 and Competing Products below 1,000
+  (was Title Density below 10 until 2026-12-07; the owner asked to speed the search up, and since the strict count of
+  2026-12-05, 241 Amazon checks at Title Density 2-9 and 61 at 1,000+ competing gave no winner).
+- Search volume is the **average of the last 3 months** of Helium's search volume chart, never Cerebro's 30-day number
+  as is (owner, 2026-12-07): this month 550, last 500, before
+  400 -> 483. A month with no data counts 0, so a keyword that appeared last month is not taken for steady demand. Every
+  rule that reads search volume (above 800, at most 40,000, 10,000 for 3-6 sellers, the score) and the card use the average.
+  `tools/sv-history.sh` reads the chart (GET h10api.pacvue.com/rta/keywords-api/search-volume/chart, weekly points
+  for ~3 years, one request per keyword, the `x-pacvue-token` from the Helium page's localStorage);
+  the amazon role fetches it for every phrase the judge approved, right before its Amazon search (`amzdb.py to-sv` / `sv-apply`), and for a
+  would-be winner's other names. One request per keyword, 1.5-3 s apart: fetched for every new phrase before the judge,
+  Helium answers 429 when charts are asked too fast. A 429 keeps what was read and rests the
+  chart until `state/pause-helium-chart` (retry-after, else 30 min); Cerebro itself was not affected.
+- Amazon US: the "Deliver to" place must be a US location before searching. Count the page-1 organic
+  listings that actually are this product. More than 7 means the phrase is dropped.
+- Show Keyword Sales in the results (it matters most for 800-2,000 search volume) and score every phrase.
+- Telegram gets only the winners (owner, 2026-12-03): one photo per keyword with the keyword, its number of
+  sellers and their average price; no sellers = a ⭐ and the expected price from similar products. Seasonal
+  keywords: one list with the sellers count only. No niche summaries, no new-niche lists, no status or error
+  messages except when the owner must act (Helium needs a person, the network is down).
+- Never search a niche or a phrase twice; the database remembers everything.
+- Find new niches in the results: the judge names each phrase's product and every new one becomes a niche
+  (lower Cerebro competition = searched sooner). A niche or sub-niche is ONE word or ONE compound noun
+  ("trash can", "bean bag"), never a describing phrase ("bathroom trash can", "toy mailbox").
+- Don't stay on one niche: only the 150 phrases with the lowest Cerebro competition go to the judge, and each niche gets at most 20 Amazon checks, lowest Cerebro "Competing Products"
+  first; its other approved phrases are kept as `skip`, the niche is reported and the next one is pulled.
+- Seeds are a niche or sub-niche word, e.g. can, mailbox, masher. Seeds go before mined niches.
+- No product costly to ship (owner, 2026-12-05: then making it in the US is cheaper): its shipping weight, the larger of
+  its real weight and its size weight (L x W x H cm / 5000 of the retail box), sets the shipping cost ($3 per
+  shipping kg, China -> Amazon US), which must be at most 20% of the price (`SHIP_SHARE_MAX`) and not more than the
+  product itself. No fixed weight cap (owner, 2026-12-08: weight matters only through the shipping cost; the 1 kg cap of 2026-12-05 dropped a $90 product at 1.1 kg).
+  The judge rejects only what is large or heavy for its price (furniture, big appliances, things sold by size). Nothing with a shelf life or
+  expiry date, no food or drink, no product that makes no profit.
+- Sellers (owner, 2026-12-06): up to 2 real competitors pass at any search volume; 3 to 6 only with a search volume
+  of 10,000 or more; 7 or more never. Seasonal products follow the same rule, and are listed apart in the niche
+  report with their competitor count only.
+- Price under $15 passes only when there is no competitor and unit cost + shipping + Amazon fees is at most
+  $7, or there is one competitor and the profit is above $7.
+- Competitors are judged by a vision model looking at the product photos on the Amazon page: every organic listing
+  of the same product, whatever its brand, title words, colour, size or claims ("dishwasher safe" in the phrase does
+  not shrink the count); only a visible feature that makes another product narrows it ("glass bottom"). When more than
+  6 organic titles carry every word of the phrase, the count is at least that many (2026-12-05: Astra had said 3 on a
+  page of 45 deviled egg containers; 5 of 11 recent winners were wrong). Every winner goes to Telegram with a photo
+  of the product: from Amazon, or from the web (Bing/Google images, eBay, Pinterest) when Amazon has none.
+- Other names (owner, 2026-12-06): a product also sells under other
+  keywords, so a would-be winner (after its second read) waits as `names`: Cerebro reverse ASIN of its competitors (the
+  first 5 organic results when it has none) plus their titles -> GLM-5.3 keeps only the keywords that describe this
+  very product (owner 2026-12-07: never broader keywords like "kazoo" or
+  "rubber chicken" for "rubber chicken kazoo", no brand, franchise or game title) -> the 3 (NAMES_SEARCH) with the
+  highest search volume are searched on Amazon and read (see Models). The seller count is the union, by ASIN, of every
+  page, and the rules decide again. The list goes to Telegram as a reply under the winner's card (🔍 = its sellers
+  were counted).
+
+The numbers are constants at the top of `~/amzhunter/amzdb.py`; change them there only.
+
+## Pipeline (five cron jobs side by side, sharing only the database)
+
+The owner wants the bot itself doing the judgment (2026-12-03), each task on the model that suits it (2026-12-04),
+and the workers running together instead of each waiting for the other (2026-12-05). `amz-step.sh` has one role
+per job (wrapper `amz-step-<role>.sh` sets `AMZ_ROLE`); every role reads and writes its state in amzdb:
+- `amz-cerebro` (no model, every 5 min, ego space cerebro-export): first the reverse-ASIN keywords of every
+  would-be winner (`cerebro-asin.sh`), then pulls niche after niche while fewer than BACKLOG_MAX phrases wait (one a run until 2026-12-07).
+- `amz-amazon` (no model, every 2 min, one run up to 50 min, ego space amazon-serp): Amazon US page 1 for every
+  winner's other name, then every phrase waiting a check, 30-60 s apart; the title prefilter fails sure losers at once.
+- `amz-images` (no model, every 2 min, ego space product-image): sends the finished niche reports (`state/send`),
+  fetches every winner's Amazon photo, or web image results for a PICK.
+- `amz-judge` (no agent, every 5 min, up to 50 min a run): a would-be winner's other names first (prompt
+  `names.md`), then new phrases -> the JUDGE chain, 25 a call in 8 lanes side by side (4 until 2026-12-07), each call saved as it lands (test
+  2026-12-04: GLM-5.3 agreed with Sol's past judgments on 54/60, DeepSeek Flash on 49/60 and too lenient).
+- `amz-hunter` (no agent, every 2 min, up to 50 min a run): REVIEW, then PICK, then the other names' pages, then VISION (4 phrases whose page
+  `amz-amazon` fetched today, 4 calls side by side). A phrase one read would pass waits as `check` for a second,
+  independent read by another model, and every position either read picked counts (owner, 2026-12-06: the seller
+  count must not be wrong).
+
+## Models: any provider the install has, and none running out stops the bot
+
+Each step has a chain of models in `config/models.env`, tried in order. `tools/models-setup.py PROVIDER...` writes it
+at install time from the providers this Mac has: `openai-codex` (a ChatGPT plan through Hermes), `opencode-go` (an
+OpenCode Go key in the profile's .env) and `claude-<name>` (a Claude plan through Claude Code itself, `claude -p` with
+`CLAUDE_CONFIG_DIR=~/.claude-<name>`, its login in the macOS Keychain). One provider: every step runs on it, the busy
+text steps on its cheaper model. Several: each step goes first to the provider that suits it and the others back it up.
+A model whose usage window is spent is skipped until it resets (`state/pause-<provider>-<model>` holds the epoch, from
+`resets_in_seconds` or "resets in 16d 12h", else 15 min). A role rests only when every model of its reads (hunter) or
+of the judge chain is paused. Claude logged out = one ⚠️ line and the next model. `tools/check-models.sh` calls every
+model once; `tools/doctor.sh` checks the whole install.
+
+| step | preference (only the providers the install has are kept) |
+|---|---|
+| VISION1: a page's first read (most calls) | Sol medium, Kimi K3.1 Pro, Opus medium |
+| VISION2, NREAD, REVIEW: second read, other names' pages, last look | Opus medium, Sol medium, Kimi K3.1 Pro |
+| JUDGE: new phrases (the busiest step) | GLM-5.3, Sonnet low, GPT-6 Luna low |
+| NAMES: a winner's other names | GLM-5.3, Sonnet low, Sol low |
+| PICK: the web photo | DeepSeek V4.1 Flash, Haiku low, Sol low |
+
+Page reads must stay on Sol, Opus or Kimi K3.1 Pro: on 6 saved pages (2026-12-06) Sonnet counted 28 and 18 sellers
+where Sol saw 6 and 1, Haiku 17 for 1, GPT-6 Luna fewer twice. The judge (40 phrases GLM-5.3 had judged, 2026-12-08):
+GPT-6 Luna low agreed on 34, Sol low 33, Sonnet low 32, Haiku low 29. Never Fable, never Astra (cost).
+
+A Claude plan is small, so Claude takes the low-volume reads and the busy first reads go to ChatGPT or OpenCode.
+Claude Code is called bare to spend no tokens on itself: `--tools "" --safe-mode --strict-mcp-config
+--disable-slash-commands --no-session-persistence` and a one-line `--system-prompt` (590 tokens of overhead instead
+of the full Claude Code prompt), images sent inline through `--input-format stream-json`.
+Every model step is one direct call, `tools/amz-ask.sh <provider> <model> <prompt file> [images]` (Hermes' own
+`call_llm`, the profile's keys), prompts in `~/amzhunter/prompts/`. Until 2026-12-05 an agent sat in between and only
+copied the task into `delegate_task` calls; DeepSeek garbled them (538 tasks in one call) and a stuck task waited 30 min.
+A failed call pauses that model only (see Models); detail in `state/models.log`; a reply with no JSON is tried again next run.
+
+1. Cerebro (amz-cerebro): claim the next niche, read its filtered table (never Export), import it (seeds first,
+   then mined niches by lowest Cerebro competition).
+2. JUDGE (see Models): one product? brand / IP / food or drink / expiry / heavy / restricted? seasonal? Names each
+   phrase's niche. 25 phrases a call, 8 lanes side by side (`JUDGE_LANES`), each lane's calls one after another and saved as each
+   lands (2026-12-07: a batch of 4 used to wait on its slowest call, up to 925 s against ~300 s on average).
+   Then the approved phrases' 3-month search volume (sv-history.sh, amazon role, before each page): an average of 800 or less is
+   filtered, and only a phrase with its average goes to Amazon.
+3. Amazon US (amz-amazon): page 1 for every waiting phrase, 30-60 s apart (45-90 until 2026-12-07; `state/amazon-serp.log` has one line per page), numbered screenshots. VISION (see Models, one call per
+   phrase with its screenshots): which results are the product, price, unit cost, box size, weight, FBA fee,
+   expiry, season. amzdb.py does all the arithmetic (average of the competitors' real prices, +15% referral fee,
+   shipping weight and cost) and applies the rules; the picked positions are kept in `phrases.positions`.
+   A would-be winner then waits as `names` (see the owner's rule "Other names"): reverse ASIN (amz-cerebro) -> names
+   (amz-judge) -> their pages (amz-amazon) -> NREAD reads them (amz-hunter) -> amzdb counts the union and decides again.
+4. Photos (amz-images): the Amazon photo the vision read picked; when none, web image results and PICK chooses one.
+5. REVIEW (see Models): a last look at every winner's photo and numbers; it can drop a card. Then amz-images sends
+   one photo per winner to Telegram (tg.py).
+
+Before VISION, `amzdb.py prefilter` fails a phrase whose words are in 7+ (more than MAX_COMPETITORS) page-1 organic
+titles with no model: the count is never below them, so a read cannot save it (at 20, until 2026-12-06, 87 of 332
+pages went to the model for a sure fail).
+
+All five jobs deliver nothing (`--deliver local`, `--failure-deliver local`, 2026-12-05: a model's reply reached the
+group twice when ChatGPT's weekly limit stopped Astra). The group gets only what the script sends with `tg.py`:
+the cards and, when a person must act (Helium, the network, Telegram, database), one ⚠️ line at most once an hour
+(`state/alerts.log` keeps the detail).
+
+## Tools
+
+- Browser: ego lite through `ego-browser` (skill `ego-browser`). Use no other browser.
+- Never the Helium 10 MCP (owner, 2026-12-07): Helium is reached only through the ego lite
+  session, its pages and the calls the page itself makes (sv-history.sh).
+- `~/amzhunter/tools/helium-ensure.sh` → `OK account=<account_name> id=<account_id>` (signs in and
+  switches to the account in `.secrets/helium.json` when needed)
+- `~/amzhunter/tools/cerebro-export.sh "<niche>"` → `TOTAL <n>` + `CSV <path> rows=<n>` (reads the filtered table from the page; never use Cerebro's Export)
+- `~/amzhunter/tools/sv-history.sh "<phrase>" ["<phrase>" ...]` → `OK <json> n=<k>`: `{phrase: [{month:"YYYY-MM", sv:N}]}`, the
+  month's mean of Helium's weekly chart points; a keyword Helium has no chart for = `[]` (ego space `amzhunter sv-history`)
+- `~/amzhunter/tools/cerebro-asin.sh "<ASIN,ASIN,...>" [min_sv] [max_rows]` → `TOTAL <n>` + `CSV <path> rows=<n>`
+  (Cerebro reverse ASIN, up to 10 ASINs, highest search volume first; same ego space and lock as cerebro-export)
+- `~/amzhunter/tools/amazon-serp.sh "<phrase>"` → `SERP <file> organic=<n> sponsored=<m> deliver_to=<place> shots=<k>`
+  (each result has `img`, the main image URL; `shots` = PNGs in `~/amzhunter/serp/shots/<slug>-N.png`, every card carries a red
+  number badge = its `pos`, sponsored ones `N AD`; up to 6 shots at 1280 px wide, widgets hidden). Keep ≥ 30 s between Amazon searches.
+- An Amazon check page instead of results: `amazon-serp.sh` stops with `HUMAN: Amazon shows a check page (<type>) ...
+  png=...` (exit 2) and the pipeline waits 15 min before the next search (`state/amazon-wait` counts the tries).
+- Per-install hooks, all optional, in `~/amzhunter/config/hooks/` (install.sh never touches `config/`):
+  `net-check.sh` (exit non-zero when the network is too slow for the browser), `net-reset.sh` (run when it is, and after
+  an Amazon check page), `browser.js` (loaded after `common.js` in every browser tool; may define
+  `onAmazonCheck(page, type, n, go)`, true = look at the page again), `doctor.sh` (extra checks for `tools/doctor.sh`).
+- `~/amzhunter/tools/product-image.sh "<phrase>"` → `IMAGES <json> candidates=<n> shots=<m>` (photos of the product outside Amazon:
+  Bing Images, then Google Images, then eBay; top 12 badged 1..12 in `~/amzhunter/images/<slug>-web-N.png`; JSON
+  `{phrase, engine, candidates:[{n,img,page,title}], shots}` at `~/amzhunter/images/<slug>-web.json`)
+- `~/amzhunter/tools/fetch-image.sh <url> <out-file>` → `IMAGE <file>` (one image, max 10 MB / 30 s, `AMZ_CURL_OPTS` from `config/network.env` if set, checked to be
+  an image; webp/avif become `.jpg`, so use the printed path) or `ERROR: ...` with exit 1
+- Tool exit codes: 0 ok, 2 a person must act (`HUMAN: ...`), 1 error (`ERROR: ...`).
+- Models: see "Models" above (chains in `config/models.env`). OpenCode Go key `OPENCODE_GO_API_KEY` in the profile
+  `.env` (usage is dollars, 5-hour cap = 20% and weekly = 50% of the monthly allowance); a ChatGPT plan has one usage
+  window for every ChatGPT model; a Claude plan (claude-<name>) through `claude -p` only.
+  Never set ANTHROPIC_API_KEY.
+- Database: `python3 ~/amzhunter/amzdb.py` (run it with no arguments for the command list).
+- Helium login: `~/amzhunter/.secrets/helium.json`. Read it only inside ego-browser
+  scripts and never print it.
+
+## When the owner asks in chat
+
+- add a niche → `python3 ~/amzhunter/amzdb.py seed "<niche>"`
+- status → `python3 ~/amzhunter/amzdb.py stats`
+- a niche's results again → `python3 ~/amzhunter/amzdb.py report "<niche>"`
+- "did we search X?" → `python3 ~/amzhunter/amzdb.py seen "<text>"`
+- never search a niche → `python3 ~/amzhunter/amzdb.py drop "<niche>"`
+- Amazon check page: after the owner has continued it by hand in ego lite → `rm -f ~/amzhunter/state/amazon-wait`, then
+  reply: تمام، البوت هيكمّل خلال 5 دقايق
+
+Answer the owner in Egyptian Arabic.

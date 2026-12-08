@@ -1,0 +1,12 @@
+# runtime data and secrets never go in the repo
+.secrets/
+data/
+state/
+exports/
+images/
+serp/
+config/
+*.db
+*.bak-*
+.DS_Store
+__pycache__/

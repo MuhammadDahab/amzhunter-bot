@@ -1,0 +1,5 @@
+{
+  "url": "https://your-n8n.example.com/webhook/helium-mail",
+  "header": "X-Api-Key",
+  "key": "a-long-random-secret"
+}

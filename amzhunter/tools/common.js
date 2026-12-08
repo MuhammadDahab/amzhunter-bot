@@ -1,0 +1,149 @@
+// common.js — بيتلزق قبل ملف كل أداة (cat common.js tool.js | ego-browser nodejs)
+const fs = await import("node:fs/promises");
+const ROOT = `${process.env.HOME}/amzhunter`;
+
+class Done extends Error {}
+const human = (msg) => { throw new Done("HUMAN: " + msg); };
+const fail = (msg) => { throw new Done("ERROR: " + msg); };
+const oneLine = (s) => String(s ?? "").replace(/\s+/g, " ").trim().slice(0, 300);
+
+// space واحد ثابت لكل أداة: رقمه في state/<tool>.space، ويترجع بنفس نمط "Starting a reply"
+async function openSpace(tool) {
+  const file = `${ROOT}/state/${tool}.space`;
+  const name = `amzhunter ${tool}`;
+  let id = null;
+  try { id = Number((await fs.readFile(file, "utf8")).trim()) || null; } catch {}
+  const spaces = await listTaskSpaces();
+  // الأرقام بتتعاد من 1 بعد restart لـ ego، فلازم الاسم كمان يطابق
+  const entry = spaces.find((s) => s.id === id && s.name === name) ?? spaces.find((s) => s.name === name);
+  const task = !entry
+    ? await taskSpace(name)
+    : entry.ownership === "user"
+      ? await claimTaskSpace(entry.id)
+      : entry.ownership === "agentDelegatedToUser"
+        ? await takeOverTaskSpace(entry.id)
+        : await taskSpace(entry.id);
+  await fs.writeFile(file, String(task.spaceId));
+
+  const pages = await task.pages();
+  let page = pages[0];
+  if (!page) {
+    const tabs = await task.tabs();
+    page = tabs.length ? await task.adopt(tabs[0].page) : await task.newPage();
+  }
+  for (const p of pages.slice(1)) await p.close().catch(() => {});
+  // تابات زيادة فتحناها احنا قبل كده (popups) — تابات اليوزر مابنلمسهاش
+  for (const t of await task.tabs()) {
+    if (t.targetId === page.targetId || t.openedBy === "unknown" || t.openedBy === "user") continue;
+    const p = t.label ? task.page(t.label) : await task.adopt(t.page).catch(() => null);
+    await p?.close().catch(() => {});
+  }
+  return { task, page };
+}
+
+// استبيانات Helium وأمثالها ("Survey" dialog) بتقف قدام الزراير: بنقفلها قبل كل click/fill
+async function closeSurveys(page) {
+  await page.evaluate(() => {
+    const re = /survey|feedback|how likely|quick question|we.d love/i;
+    for (const d of document.querySelectorAll('[role=dialog], [aria-modal="true"], [class*="survey" i], [id*="survey" i]')) {
+      const by = d.getAttribute("aria-labelledby");
+      const label = (d.getAttribute("aria-label") || "") + " " + (by ? document.getElementById(by)?.innerText || "" : "") + " " + (d.innerText || "").slice(0, 400);
+      if (!re.test(label)) continue;
+      const b = [...d.querySelectorAll("button, [role=button], a")].find((x) =>
+        /close|dismiss|no thanks|not now|skip|maybe later|^\s*[×✕x]\s*$/i.test((x.getAttribute("aria-label") || "") + " " + (x.innerText || "")));
+      if (b) b.click(); else d.remove();
+    }
+  }).catch(() => {});
+}
+
+async function run(tool, body, space = tool) {
+  let task;
+  try {
+    const args = JSON.parse(await fs.readFile(`${ROOT}/state/args-${tool}.json`, "utf8"));
+    const s = await openSpace(space);
+    task = s.task;
+    for (const m of ["click", "fill"]) {
+      const orig = s.page[m].bind(s.page);
+      s.page[m] = async (...x) => { await closeSurveys(s.page); return orig(...x); };
+    }
+    const line = await body(s.page, task, args);
+    await task.finish({ keep: [s.page.label] });
+    console.log(line);
+  } catch (e) {
+    const line = e instanceof Done ? e.message : "ERROR: " + oneLine(e?.message ?? e);
+    if (line.startsWith("HUMAN") && task) await task.handOff().catch(() => {});
+    console.log(line);
+  }
+}
+
+// نص الصفحة الظاهر (للبحث عن رسائل كابتشا / limit)
+const bodyText = (page) => page.evaluate(() => document.body?.innerText ?? "");
+
+// شارات الأرقام للموديل: مربع أحمر برقم أبيض فوق شمال كل عنصر مُعلَّم بـ data-amz-badge="<نص>"
+const drawBadges = (page) => page.evaluate(() => {
+  document.querySelectorAll(".amz-badge").forEach((b) => b.remove());
+  for (const el of document.querySelectorAll("[data-amz-badge]")) {
+    if (getComputedStyle(el).position === "static") el.style.position = "relative";
+    const b = document.createElement("div");
+    b.className = "amz-badge";
+    b.textContent = el.dataset.amzBadge;
+    b.style.cssText = "position:absolute;top:4px;left:4px;z-index:2147483647;background:#e00000;color:#fff;font:bold 28px/1.1 Arial,Helvetica,sans-serif;padding:3px 10px;border-radius:6px;box-shadow:0 0 0 2px #fff;pointer-events:none;white-space:nowrap";
+    el.appendChild(b);
+  }
+});
+
+// viewport ثابت 1280 عشان 4-5 كروت في الصف تبقى مقروءة (بيتشال في shootBadged)
+const VIEW = { width: 1280, height: 2000 }; // 3 صفوف كروت أمازون في اللقطة → 60 كارت في 6 لقطات
+const setView = (page) => page.cdp("Emulation.setDeviceMetricsOverride", { ...VIEW, deviceScaleFactor: 1, mobile: false });
+
+// سكرينشوتات للعناصر المُعلَّمة بالترتيب: كل لقطة بتبدأ من أول عنصر ماظهرش كامل في اللي قبلها
+async function shootBadged(page, base, max) {
+  const boxes = await page.evaluate(() => [...document.querySelectorAll("[data-amz-badge]")].map((e) => {
+    const r = e.getBoundingClientRect();
+    return [r.top + scrollY, r.bottom + scrollY];
+  }));
+  const dir = base.slice(0, base.lastIndexOf("/"));
+  const name = base.slice(dir.length + 1);
+  await fs.mkdir(dir, { recursive: true });
+  for (const f of await fs.readdir(dir)) if (f.startsWith(name + "-") && /^-\d+\.png$/.test(f.slice(name.length))) await fs.rm(`${dir}/${f}`);
+  const shots = [];
+  let y = Math.max(0, Math.min(...boxes.map((b) => b[0])) - 10);
+  while (boxes.length && shots.length < max) {
+    await page.evaluate((top) => window.scrollTo(0, top), y);
+    // الصور lazy: نجبر اللي في الشاشة تتحمّل ونستنى decode (لحد 6 ثواني) — من غيرها الكروت بتطلع فاضية
+    await page.evaluate(() => Promise.race([
+      Promise.all([...document.images].filter((i) => { const r = i.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight && r.width > 40; })
+        .map((i) => { i.loading = "eager"; return i.decode().catch(() => {}); })),
+      new Promise((ok) => setTimeout(ok, 6000)),
+    ])).catch(() => {});
+    await page.waitForTimeout(300);
+    const file = `${base}-${shots.length + 1}.png`;
+    await page.screenshot({ path: file });
+    shots.push(file);
+    const shownTo = (await page.evaluate(() => scrollY + innerHeight));
+    const rest = boxes.filter((b) => b[1] > shownTo);
+    if (!rest.length) break;
+    const next = Math.min(...rest.map((b) => b[0])) - 10;
+    y = next > y ? next : shownTo; // عنصر أطول من الشاشة: نكمل من آخر اللي اتصور
+  }
+  await page.cdp("Emulation.clearDeviceMetricsOverride").catch(() => {});
+  return shots;
+}
+
+// ── صفحة تحقق من أمازون بدل النتايج ── الأداة بتقف وتطلب حد يكمّل (HUMAN)، إلا لو التسطيبة فيها hook
+// (config/hooks/browser.js) بيعرّف onAmazonCheck(page, type, n, go) ويرجّع true لو الصفحة تتشاف تاني.
+// text / button / other = أنواع صفحة التحقق ؛ error = صفحة "Sorry! Something went wrong" بدل النتايج
+const CHECK_PNG = `${ROOT}/state/amazon-check.png`;
+const amazonCheckPage = (page) => page.evaluate(() => {
+  if (document.querySelector('#captchacharacters, form[action*="validateCaptcha"] input[type=text]')) return "text";
+  if (/\/checkpoint\//.test(location.pathname) || document.querySelector('#checkpointForm, #continueCheck, form[action*="validateCaptcha"]')) return "button";
+  if (/robot check|captcha/i.test(document.title) || document.querySelector('#captcha-container, iframe[src*="captcha" i]')) return "other";
+  if (/sorry! something went wrong|service unavailable/i.test(document.title + " " + (document.body?.innerText || "").slice(0, 600))
+    && !document.querySelector('[data-component-type="s-search-result"]')) return "error";
+  return null;
+}).catch(() => null);
+async function saveCheckShot(page) {
+  await page.evaluate(() => window.scrollTo(0, 0)).catch(() => {});
+  await page.screenshot({ path: CHECK_PNG });
+  return CHECK_PNG;
+}

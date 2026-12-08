@@ -1,0 +1,30 @@
+#!/bin/bash
+# _run.sh <tool> '<args json>' : شغّل common.js + <tool>.js جوه ego-browser، واطبع سطر النتيجة بس، وحوّله لـ exit code
+# 0 = OK/CSV/SERP/IMAGES ، 2 = HUMAN ، 1 = ERROR
+export PATH=$HOME/.local/bin:/opt/homebrew/bin:$PATH
+A=$HOME/amzhunter; T=$A/tools; S=$A/state; tool=$1
+mkdir -p "$S"
+
+# نفس الأداة ماتسوقش الـ space بتاعها مرتين في نفس الوقت
+# ponytail: قفل mkdir بسيط؛ لو فضل قفل قديم بعد kill -9 بيتكسر بعد 10 دقايق انتظار
+lock=$S/${LOCK:-$tool}.lock
+for _ in $(seq 600); do mkdir "$lock" 2>/dev/null && break; sleep 1; done
+trap 'rmdir "$lock" 2>/dev/null' EXIT
+
+printf '%s' "$2" > "$S/args-$tool.json"
+log=$S/last-$tool.log
+# config/hooks/browser.js (اختياري، لكل تسطيبة لوحدها) بيتحط بعد common.js؛ والأداة ممكن تكون في config/hooks كمان
+H=$A/config/hooks; js=$T/$tool.js; [ -f "$js" ] || js=$H/$tool.js; hk=$H/browser.js; [ -f "$hk" ] || hk=/dev/null
+cat "$T/common.js" "$hk" "$js" | ego-browser nodejs >"$log" 2>&1
+
+line=$(grep -E '^(OK( |$)|CSV |SERP |IMAGES |HUMAN: |ERROR: )' "$log" | tail -1)
+if [ -z "$line" ]; then
+  if grep -q 'complete the onboarding' "$log"; then
+    line='HUMAN: finish the ego lite first-run onboarding window on the Mac, then rerun'
+  else
+    line="ERROR: $(grep -v '^\s*$' "$log" | tail -1 | cut -c1-300)"
+  fi
+fi
+case $line in CSV*) grep '^TOTAL ' "$log" | tail -1 ;; esac   # cerebro-export: TOTAL قبل سطر CSV
+echo "$line"
+case $line in HUMAN:*) exit 2 ;; ERROR:*) exit 1 ;; *) exit 0 ;; esac
