@@ -54,12 +54,17 @@ Amazon US, so a new listing can reach page 1 at launch.
   of the product: from Amazon, or from the web (Bing/Google images, eBay, Pinterest) when Amazon has none.
 - Other names (owner, 2026-12-06): a product also sells under other
   keywords, so a would-be winner (after its second read) waits as `names`: Cerebro reverse ASIN of its competitors (the
-  first 5 organic results when it has none) plus their titles -> GLM-5.3 keeps only the keywords that describe this
+  first 5 organic results when it has none), plus the Cerebro rows already in the database that hold the phrase's
+  words (2026-12-08: a product nobody sells had no reverse ASIN, so its card came with no other names), plus their
+  titles -> the NAMES model keeps only the keywords that describe this
   very product (owner 2026-12-07: never broader keywords like "kazoo" or
   "rubber chicken" for "rubber chicken kazoo", no brand, franchise or game title) -> the 3 (NAMES_SEARCH) with the
   highest search volume are searched on Amazon and read (see Models). The seller count is the union, by ASIN, of every
   page, and the rules decide again. The list goes to Telegram as a reply under the winner's card (🔍 = its sellers
-  were counted).
+  were counted), and the card says how many there are, or "مفيش".
+- The card also says how long people have searched for the product (owner, 2026-12-08): the first month with searches
+  in Helium's 36-month chart (`phrases.sv_since`, saved with the 3-month average), "من حوالي سنتين (2024-11)", or
+  "من أكتر من 3 سنين" when the chart has searches from its first month.
 
 The numbers are constants at the top of `~/amzhunter/amzdb.py`; change them there only.
 

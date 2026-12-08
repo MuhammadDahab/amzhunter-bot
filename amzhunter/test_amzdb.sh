@@ -160,7 +160,7 @@ $D asin-import "glass mailbox lid" $HOME/r5.csv; $D asin-import "brass mailbox l
 $D to-names | python3 -c 'import json,sys; d = {x["phrase"]: x for x in json.load(sys.stdin)}; g = d["glass mailbox lid"]
 assert g["titles"] == ["glass mailbox lid"] and g["keywords"][0] == ["mailbox", 90000], g
 assert ["tiny glass lid", 50] not in g["keywords"] and "glass mailbox lid" not in [k for k, v in g["keywords"]]   # under 100 / itself
-assert d["brass mailbox lid"]["keywords"] == []'
+assert "glass mailbox lid" in [k for k, v in d["brass mailbox lid"]["keywords"]]   # no reverse ASIN: our own Cerebro rows'
 echo '{"items":[{"phrase":"glass mailbox lid","names":["glass mailbox lid large","mail box glass lid","letterbox cover","post box cover","Letterbox  Covers","glass mailbox lid"]},
   {"phrase":"brass mailbox lid","same":["brass letterbox"],"related":["mailbox","brass letterbox"]},{"phrase":"iron mailbox lid","related":["iron lid"]}]}' | $D names-apply - > $HOME/o5
 grep -qx "NAMES brass mailbox lid same=1 search=brass letterbox" $HOME/o5   # an old "related" list is ignored
@@ -176,11 +176,17 @@ python3 -c 'import json; print(json.dumps({"results": [{"pos": i, "asin": "L%d" 
 $D prefilter "brass letterbox" $HOME/n2.json | grep -q "^FAIL brass mailbox lid competitors=21 (phrase 1, 1 other names)"
 $D seen "brass mailbox lid" | grep -q "'reason': '21 competitors; sellers counted on 1 other names'"   # 20 titles, no model
 $D set-image "glass mailbox lid" ""; $D set-image "iron mailbox lid" ""
+python3 -I -c 'import sqlite3,sys; c=sqlite3.connect(sys.argv[1]); c.execute("update phrases set sv_since=? where phrase=?", ("<2023-12", "glass mailbox lid"))
+c.execute("insert into names(phrase,name,same,sv_avg) values(?,?,1,0)", ("glass mailbox lid", "lid nobody types")); c.commit()' $HOME/amzhunter/data/amzhunter.db   # Helium: 0 searches
 $D report lid --json | python3 -c 'import json,sys; c = {x["caption"].split("\n")[0]: x for x in json.load(sys.stdin)[0]["cards"]}
 n = c["<b>glass mailbox lid</b>"]["names"].split("\n")
 assert n[1:5] == ["🔍 glass mailbox lid large — 5,000", "🔍 mail box glass lid — 3,000", "🔍 letterbox cover — 2,000", "post box cover — 1,500"], n
 assert n[0] == "🔑 كلمات بتوصف المنتج نفسه:" and n[-1] == "🔍 = بائعينها اتعدّوا ضمن عدد البائعين", n
 assert "عدد البائعين: 2" in c["<b>glass mailbox lid</b>"]["caption"]
+cap = c["<b>glass mailbox lid</b>"]["caption"].split("\n")
+assert "بدأ البحث عنه: من أكتر من 3 سنين" in cap and "كلمات تانية لنفس المنتج: 4 (تحت الكارت)" in cap, cap
+assert "كلمات تانية لنفس المنتج: مفيش" in c["<b>iron mailbox lid</b>"]["caption"]
+assert "nobody" not in c["<b>glass mailbox lid</b>"]["names"]
 assert c["<b>iron mailbox lid</b>"]["names"] == ""   # only broader keywords: nothing to show'
 # a phrase stuck on its names for a day is decided with what was read
 printf 'Keyword Phrase,Search Volume,Title Density,Competing Products\ntin mailbox lid,900,1,10\n' > $HOME/c6.csv
@@ -211,6 +217,6 @@ $D sv-apply $HOME/sv8.json | grep -q "SV keywords=3 filtered=2"
 $D seen "oak mailbox lid" | grep -q "'reason': 'average search volume 800 over 3 months (0, 400, 2000) <= 800'"
 $D seen "elm mailbox lid" | grep -q "(no chart)"
 $D to-check 100 | grep -qx "pine mailbox lid"; $D to-sv | grep -qE "^(pine|oak|elm) mailbox lid$" && exit 1
-$D seen "pine mailbox lid" | grep -q "'sv_avg': 900, 'sv_months': '800, 900, 1000'"
+$D seen "pine mailbox lid" | grep -q "'sv_avg': 900, 'sv_months': '800, 900, 1000', 'sv_since': '2026-08'"   # first month with searches
 $D stats
 echo ALL OK

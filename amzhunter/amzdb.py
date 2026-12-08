@@ -22,6 +22,7 @@ Usage: amzdb.py <command> ...   (run without arguments for the list)
 """
 import csv
 import datetime
+import itertools
 import json
 import math
 import os
@@ -42,6 +43,7 @@ MIN_WORDS = 2           # a phrase, not a single word
 MAX_COMPETITORS = 6     # Amazon US page-1 organic listings that ARE this product; more is always out (owner, 2026-12-06)
 FEW_COMPETITORS = 2     # up to this many pass at any search volume; more need SV_FOR_MORE (owner, 2026-12-06)
 SV_FOR_MORE = 10000
+CHART_MONTHS = 36       # Helium's search volume chart covers 36 months: searched since its first month = older
 SV_MONTHS = 3           # search volume = the average of the last 3 months of Helium's chart, never Cerebro's 30-day number
                         # as is (owner, 2026-12-07); a month with no data counts 0
 TITLE_FAIL_MIN = MAX_COMPETITORS + 1   # this many page-1 organic titles with every word of the phrase = fail with no
@@ -145,7 +147,7 @@ def connect():
     for col, kind in (("seasonal", "INTEGER"), ("price", "REAL"), ("unit_cost", "REAL"), ("ship_cost", "REAL"),
                       ("fees", "REAL"), ("profit", "REAL"), ("weight_kg", "REAL"), ("img", "TEXT"), ("note", "TEXT"), ("img_url", "TEXT"),
                       ("positions", "TEXT"), ("ship_kg", "REAL"), ("asin_csv", "TEXT"), ("names_at", "TEXT"),
-                      ("sv_avg", "INTEGER"), ("sv_months", "TEXT")):
+                      ("sv_avg", "INTEGER"), ("sv_months", "TEXT"), ("sv_since", "TEXT")):
         if col not in have:
             con.execute("ALTER TABLE phrases ADD COLUMN %s %s" % (col, kind))
     if "sv_avg" not in [r[1] for r in con.execute("PRAGMA table_info(names)")]:
@@ -211,6 +213,49 @@ def sv_average(months, anchor):
     by = {x["month"]: x["sv"] for x in months}
     vals = [int(by.get(k) or 0) for k in want]
     return round(sum(vals) / SV_MONTHS), vals
+
+
+def month_no(ym):
+    y, m = map(int, ym.split("-"))
+    return y * 12 + m - 1
+
+
+def sv_start(months, anchor):
+    """The first month the keyword had searches, "YYYY-MM"; "<YYYY-MM" when it had them from the chart's first month
+    on (older than the chart); None when it never had any. Shown on the card: how long people have searched for it."""
+    hit = sorted(x["month"] for x in months if (x.get("sv") or 0) > 0)
+    if not hit:
+        return None
+    return ("<" if month_no(anchor) - month_no(hit[0]) >= CHART_MONTHS - 1 else "") + hit[0]
+
+
+def since_text(since, today=None):
+    """'من حوالي سنتين (2024-11)': how long ago people started searching, from sv_start(); '' when unknown."""
+    if not since:
+        return ""
+    if since.startswith("<"):
+        return "من أكتر من %d سنين" % (CHART_MONTHS // 12)
+    t = today or datetime.date.today()
+    age = t.year * 12 + t.month - 1 - month_no(since)
+    if age < 12:
+        ago = {0: "الشهر ده", 1: "شهر", 2: "شهرين", 11: "11 شهر"}.get(age, "%d شهور" % age)
+    else:
+        ago = "حوالي " + {1: "سنة", 2: "سنتين"}.get(round(age / 12), "%d سنين" % round(age / 12))
+    return "من %s (%s)" % (ago, since)
+
+
+def db_keywords(con, phrase):
+    """[(keyword, Cerebro search volume)] from the Cerebro rows already in the database that hold the phrase's words
+    (all of them for a one- or two-word phrase, all but one for a longer one), highest first. Other names for a product
+    no seller's reverse ASIN can give: one nobody sells yet has no sellers (solar still, 2026-12-08)."""
+    words = vkey(phrase).split()
+    if not words:
+        return []
+    groups = [words] if len(words) <= 2 else list(itertools.combinations(words, len(words) - 1))
+    where = " OR ".join("(%s)" % " AND ".join("phrase LIKE ?" for _ in g) for g in groups)
+    rows = con.execute("SELECT phrase, sv FROM phrases WHERE (%s) AND phrase != ? AND sv >= ? ORDER BY sv DESC LIMIT ?" % where,
+                       ["%" + w + "%" for g in groups for w in g] + [phrase, NAMES_MIN_SV, NAMES_OFFER]).fetchall()
+    return [(r[0], r[1]) for r in rows]
 
 
 def title_has(phrase, title):
@@ -426,7 +471,8 @@ def cmd_sv_apply(con, path):
     for kw, months in data.items():
         avg, vals = sv_average(months, anchor) if anchor and months else (0, [])
         shown = ", ".join(map(str, vals)) or "no chart"
-        con.execute("UPDATE phrases SET sv_avg=?, sv_months=? WHERE phrase=?", (avg, shown, kw))
+        con.execute("UPDATE phrases SET sv_avg=?, sv_months=?, sv_since=? WHERE phrase=?",
+                    (avg, shown, sv_start(months, anchor) if anchor else None, kw))
         con.execute("UPDATE names SET sv_avg=? WHERE name=?", (avg, kw))
         if avg <= SV_MIN or avg > SV_MAX:
             dropped += con.execute("UPDATE phrases SET status='filtered', reason=? WHERE phrase=? AND status IN ('ok','check','names')",
@@ -676,7 +722,9 @@ def cmd_to_names(con, limit):
             titles = [(x.get("title") or "")[:200] for x in organic(r["serp_file"]) if int(x.get("pos", -1)) in picked_of(r)]
         except (OSError, ValueError, TypeError):
             titles = []
-        kws = [[k, v] for k, v in read_keywords(r["asin_csv"]) if (v or 0) >= NAMES_MIN_SV and k != r["phrase"]]
+        kw = dict(db_keywords(con, r["phrase"]))
+        kw.update(read_keywords(r["asin_csv"]))
+        kws = [[k, v] for k, v in sorted(kw.items(), key=lambda x: -(x[1] or 0)) if (v or 0) >= NAMES_MIN_SV and k != r["phrase"]]
         out.append({"phrase": r["phrase"], "product": r["note"] or "", "titles": titles[:10], "keywords": kws[:NAMES_OFFER]})
     print(json.dumps(out, ensure_ascii=False))
 
@@ -692,7 +740,8 @@ def cmd_names_apply(con, src):
         row = con.execute("SELECT * FROM phrases WHERE phrase=? AND status='names' AND names_at IS NULL", (phrase,)).fetchone()
         if not row:
             continue
-        sv = dict(read_keywords(row["asin_csv"]))
+        sv = dict(db_keywords(con, phrase))
+        sv.update(read_keywords(row["asin_csv"]))
         names, keys = [], {vkey(phrase)}
         for n in it.get("same") or it.get("names") or []:
             n = norm(n) if isinstance(n, str) else ""
@@ -775,12 +824,18 @@ def names_stale(con):
         names_done(con, p, force=True)
 
 
+def names_shown(con, phrase):
+    """The other names listed for a winner: same product, and not one Helium's chart shows no searches for (a name the
+    model knew but shoppers never type), search volume highest first."""
+    return con.execute("SELECT name, coalesce(sv_avg, sv) sv, search FROM names WHERE phrase=? AND same=1 "
+                       "AND coalesce(sv_avg, sv, -1) != 0 ORDER BY coalesce(sv_avg, sv) IS NULL, coalesce(sv_avg, sv) DESC, "
+                       "name LIMIT ?", (phrase, NAMES_SHOW)).fetchall()
+
+
 def names_text(con, phrase):
     """The keywords message under a winner's card: the keywords that describe this very product, search volume highest
     first (🔍 = its sellers were counted). Never broader keywords (owner, 2026-12-07)."""
-    rows = con.execute("SELECT name, coalesce(sv_avg, sv) sv, search FROM names WHERE phrase=? AND same=1 "
-                       "ORDER BY coalesce(sv_avg, sv) IS NULL, coalesce(sv_avg, sv) DESC, name "
-                       "LIMIT ?", (phrase, NAMES_SHOW)).fetchall()
+    rows = names_shown(con, phrase)
     if not rows:
         return ""
     out = ["🔑 كلمات بتوصف المنتج نفسه:"] + ["%s%s — %s" % ("🔍 " if r["search"] else "", esc(r["name"]), fmt(r["sv"]))
@@ -821,7 +876,9 @@ def niche_report(con, niche):
             "عدد البائعين: %d" % (r["product_hits"] or 0),
             ("متوسط السيرش فوليوم (آخر %d شهور): %s" % (SV_MONTHS, fmt(r["sv_avg"])) if r["sv_avg"] is not None
              else "السيرش فوليوم: %s" % fmt(r["sv"])),
-            ("سعر متوقع (منتجات مشابهة): %s" if star else "متوسط السعر: %s") % price]),
+            ("سعر متوقع (منتجات مشابهة): %s" if star else "متوسط السعر: %s") % price]
+            + (["بدأ البحث عنه: " + since_text(r["sv_since"])] if r["sv_since"] else [])
+            + ["كلمات تانية لنفس المنتج: %s" % (("%d (تحت الكارت)" % n) if (n := len(names_shown(con, r["phrase"]))) else "مفيش")]),
             "names": names_text(con, r["phrase"])})
     return {"niche": niche["name"], "text": text, "cards": cards}
 
@@ -860,7 +917,7 @@ def cmd_stats(con):
 
 def cmd_seen(con, text):
     text = norm(text)
-    p = con.execute("SELECT status, reason, niche, sv_avg, sv_months FROM phrases WHERE phrase=?", (text,)).fetchone()
+    p = con.execute("SELECT status, reason, niche, sv_avg, sv_months, sv_since FROM phrases WHERE phrase=?", (text,)).fetchone()
     n = con.execute("SELECT status FROM niches WHERE name=?", (text,)).fetchone()
     print("phrase: %s" % (dict(p) if p else "no"))
     print("niche: %s" % (n["status"] if n else "no"))
