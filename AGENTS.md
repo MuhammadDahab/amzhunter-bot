@@ -22,6 +22,7 @@ The repo:
 install.sh              copies amzhunter/ to ~/amzhunter and scripts/ to the Hermes profile, adds the cron jobs
 INSTALL.md              the install runbook (questions for the customer, steps, checks)
 setup/                  example secrets files
+docs/guide/             the owner's picture guide (HTML + one PNG per section), pinned to a commit
 amzhunter/
   AGENTS.md             the bot's rule book (also read when the owner chats with the bot)
   amzdb.py              database, number rules (constants at the top) and every verdict
@@ -55,6 +56,8 @@ What one install adds outside the repo:
 
    They must print `ALL OK` and `STEP OK`. A new rule or step gets a test there.
 3. Update `amzhunter/AGENTS.md` whenever a rule or step changes, and say why it changed.
+   If a number or step shown in `docs/guide/` changed, fix it in `amzhunter-guide.html` and re-render its PNGs
+   (each `<section>` is one image), so the owner's picture never shows an old rule.
 4. Commit, then push.
 5. Each install updates with:
 

@@ -7,6 +7,16 @@
 3. بيعدّ البايعين الحقيقيين في الصفحة الأولى على Amazon US.
 4. أي منتج يعدّي كل الشروط بيوصلك على جروب Telegram في كارت فيه: صورة، والكلمة، وعدد البايعين، ومتوسط السعر.
 
+## شرح مصوّر
+
+1. [من كلمة بحث لفرصة على أمازون](docs/guide/amzhunter-journey.png)
+2. [إمتى الكلمة تعدّي؟](docs/guide/amzhunter-rules.png)
+3. [إيه اللي هتشوفه في تيليجرام؟](docs/guide/amzhunter-telegram.png)
+
+![رحلة البحث](docs/guide/amzhunter-journey.png)
+
+النسخة الكاملة صفحة واحدة بتفتح من غير إنترنت: `docs/guide/amzhunter-guide.html`.
+
 ## التنصيب: الوكيل هو اللي بيعمله
 
 1. افتح **Claude Code** أو **Codex** في Terminal على الماك.
@@ -58,3 +68,4 @@ cd ~/amzhunter-bot && git pull && bash install.sh
 | `INSTALL.md` | خطوات التنصيب والفحص اللي الوكيل بيمشي عليها |
 | `AGENTS.md` | تعليمات أي وكيل بيشتغل على الريبو |
 | `amzhunter/AGENTS.md` | قواعد البوت وطريقة شغله |
+| `docs/guide/` | الشرح المصوّر (صور + صفحة HTML) |
