@@ -1,3 +1,5 @@
+<div dir="rtl">
+
 # amzhunter: بوت بيدوّر على منتجات أمازون قليلة المنافسة
 
 البوت بيشتغل لوحده على Mac طول اليوم.
@@ -55,9 +57,13 @@
 
 ## التحديث
 
+<div dir="ltr">
+
 ```bash
 cd ~/amzhunter-bot && git pull && bash install.sh
 ```
+
+</div>
 
 التحديث مش بيمسح الأسرار ولا الداتا ولا إعدادات الموديلات.
 
@@ -69,3 +75,5 @@ cd ~/amzhunter-bot && git pull && bash install.sh
 | `AGENTS.md` | تعليمات أي وكيل بيشتغل على الريبو |
 | `amzhunter/AGENTS.md` | قواعد البوت وطريقة شغله |
 | `docs/guide/` | الشرح المصوّر (صور + صفحة HTML) |
+
+</div>
