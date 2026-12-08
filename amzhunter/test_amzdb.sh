@@ -167,11 +167,13 @@ grep -qx "NAMES brass mailbox lid same=1 search=brass letterbox" $HOME/o5   # an
 grep -qx "NAMES glass mailbox lid same=4 search=glass mailbox lid large; mail box glass lid; letterbox cover" $HOME/o5
 grep -q "^PASS iron mailbox lid competitors=1 (phrase 1, 0 other names)" $HOME/o5                            # nothing to search
 test "$($D to-names-search | grep -c '^glass')" = 3; test "$($D to-names)" = "[]"
-printf '{"results":[{"pos":1,"asin":"glass1","title":"Glass lid"},{"pos":2,"asin":"G3","title":"Mail box glass lid"},{"pos":3,"asin":"Q","title":"Mailbox"}]}' > $HOME/n1.json
+printf '{"results":[{"pos":1,"asin":"glass1","title":"Glass lid","img":"https://img/g1.jpg"},{"pos":2,"asin":"G3","title":"Mail box glass lid"},{"pos":3,"asin":"Q","title":"Mailbox"}]}' > $HOME/n1.json
 $D name-read "glass mailbox lid" "mail box glass lid" $HOME/n1.json "1,2" | grep -q "^NAME glass mailbox lid <- mail box glass lid competitors=2"
 $D name-read "glass mailbox lid" "letterbox cover" $HOME/n1.json "2" >/dev/null                             # the same listing again
 $D name-read "glass mailbox lid" "glass mailbox lid large" $HOME/n1.json "none" | grep -q "^PASS glass mailbox lid competitors=2 (phrase 1, 3 other names)"
 $D seen "glass mailbox lid" | grep -q "'reason': 'sellers counted on 3 other names'"
+python3 -I -c 'import sqlite3,sys; c=sqlite3.connect(sys.argv[1])
+assert c.execute("select img_url, img from phrases where phrase=?", ("glass mailbox lid",)).fetchone() == ("https://img/g1.jpg", None)' $HOME/amzhunter/data/amzhunter.db   # its first seller's photo
 python3 -c 'import json; print(json.dumps({"results": [{"pos": i, "asin": "L%d" % i, "title": "Brass Letterbox %d" % i} for i in range(1, 21)]}))' > $HOME/n2.json
 $D prefilter "brass letterbox" $HOME/n2.json | grep -q "^FAIL brass mailbox lid competitors=21 (phrase 1, 1 other names)"
 $D seen "brass mailbox lid" | grep -q "'reason': '21 competitors; sellers counted on 1 other names'"   # 20 titles, no model

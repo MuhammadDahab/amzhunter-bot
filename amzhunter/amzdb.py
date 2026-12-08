@@ -777,6 +777,11 @@ def cmd_name_read(con, phrase, name, path, positions):
     cur = con.execute("UPDATE names SET asins=?, done_at=? WHERE phrase=? AND name=? AND asins IS NULL",
                       (json.dumps(sorted(keys)), now(), phrase, name))
     if cur.rowcount:
+        # a phrase with no Amazon photo of its own (nobody sold it under the phrase) takes the first seller's from here:
+        # its web photo showed another thing and the review dropped the card (solar still, 2026-12-08)
+        first = next((r for r in org if int(r.get("pos", -1)) in picked and r.get("img")), None)
+        if first:
+            con.execute("UPDATE phrases SET img_url=?, img=NULL WHERE phrase=? AND coalesce(img_url, '')=''", (first["img"], phrase))
         print("NAME %s <- %s competitors=%d title_hits=%d" % (phrase, name, len(keys), len(titled)))
         names_done(con, phrase)
 
