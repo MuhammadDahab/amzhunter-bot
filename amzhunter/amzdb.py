@@ -51,7 +51,7 @@ TITLE_FAIL_MIN = MAX_COMPETITORS + 1   # this many page-1 organic titles with ev
                         # At 20 (until 2026-12-06) 87 of 332 pages still went to the model for a sure fail.
 BACKLOG_MAX = 40        # don't pull a new niche while this many phrases still wait
 CHECK_PER_NICHE = 20    # Amazon checks per niche (lowest Cerebro "Competing Products" first), then move on
-NICHE_MAX_WORDS = 2     # the owner: a niche is one word, or one compound noun ("trash can", "bean bag")
+NICHE_MAX_WORDS = 2     # the owner: a niche is one word, or one compound noun ("shower caddy", "bean bag")
 JUDGE_PER_NICHE = 150  # phrases per niche sent to the judge (lowest Cerebro competition); a broad niche
                         # like "can" passes 2,000+ and would hold the queue for a day
 STALE_HOURS = 3         # a niche stuck in "pulling" this long goes back to the queue
@@ -100,7 +100,7 @@ def now():
 
 def norm(text):
     """Lower case, single spaces, no invisible or symbol characters (Cerebro's page copy carries U+FFFC, which
-    made 81 phrases look new: '\ufffccan opener' passed the duplicate check against 'can opener')."""
+    made 81 phrases look new: '\ufffc' + a phrase passed the duplicate check against the phrase)."""
     text = "".join(c for c in (text or "") if c.isspace() or unicodedata.category(c) not in ("So", "Cf", "Cc", "Co"))
     return re.sub(r"\s+", " ", text.strip().lower())
 
@@ -112,7 +112,7 @@ def fold(text):
 
 def vkey(phrase):
     """Same words in any order, singular/plural, hyphens and filler words ignored:
-    'wall mount mailboxes' == 'mailbox for wall-mount'. One Amazon check covers them all."""
+    'wall mount birdhouses' == 'birdhouse for wall-mount'. One Amazon check covers them all."""
     words = []
     for w in re.split(r"[\s\-]+", phrase):
         if not w or w in STOPWORDS:
@@ -250,7 +250,7 @@ def since_text(since, today=None):
 def db_keywords(con, phrase):
     """[(keyword, Cerebro search volume)] from the Cerebro rows already in the database that hold the phrase's words
     (all of them for a one- or two-word phrase, all but one for a longer one), highest first. Other names for a product
-    no seller's reverse ASIN can give: one nobody sells yet has no sellers (solar still, 2026-12-08)."""
+    no seller's reverse ASIN can give: one nobody sells yet has no sellers (2026-12-08)."""
     words = vkey(phrase).split()
     if not words:
         return []
@@ -268,7 +268,7 @@ def title_has(phrase, title):
 
 
 def add_niche(con, name, source, priority, parent=None):
-    """False when the niche (or a variant of it: 'mailbox post' == 'mailbox posts') already exists."""
+    """False when the niche (or a variant of it: 'birdhouse post' == 'birdhouse posts') already exists."""
     name, key = norm(name), vkey(norm(name))
     if not name or any(vkey(n) == key for (n,) in con.execute("SELECT name FROM niches")):
         return False
@@ -570,7 +570,7 @@ def cmd_serp(con, phrase, path, product_arg, a=None, hold=False):
     title_hits = sum(1 for r in organic if title_has(phrase, r.get("title") or ""))
     product_hits = sum(1 for r in organic if int(r.get("pos", -1)) in picked)
     # more than MAX_COMPETITORS titles with every word of the phrase: that many compete for it, whatever the vision
-    # count (2026-12-05: Astra counted 3 on a page of 45 deviled egg containers; the phrase added "dishwasher safe").
+    # count (2026-12-05: Astra counted 3 on a page of 45 listings of the product; the phrase added "dishwasher safe").
     # Below that the vision count stands: such titles are also accessories and keyword stuffing.
     if title_hits > MAX_COMPETITORS:
         product_hits = max(product_hits, title_hits)
@@ -721,7 +721,7 @@ def read_keywords(path):
 
 def suggest_queries(phrase):
     """Amazon search-suggestion prefixes for a phrase of three words or more: its shorter endings, fewest words first
-    ('treasure guardian octopus useless box' -> 'useless box', 'octopus useless box', 'guardian octopus useless box').
+    ('cute cat shaped tape dispenser' -> 'tape dispenser', 'shaped tape dispenser', 'cat shaped tape dispenser').
     A two-word phrase gets none: its suggestions only add words (owner, 2026-12-08); Cerebro on it is used instead."""
     w = phrase.split()
     return [" ".join(w[-k:]) for k in range(2, len(w))][:3]
@@ -810,7 +810,7 @@ def cmd_names_apply(con, src):
 
 def cmd_to_names_search(con):
     """Other names waiting for their Amazon page and its read: phrase<TAB>name<TAB>what the product is (the names
-    model's definition, so the page read does not count a look-alike: 2 rain collectors as solar stills, 2026-12-08)."""
+    model's definition, so the page read does not count a look-alike, 2026-12-08)."""
     for r in con.execute("SELECT n.phrase, n.name, p.what FROM names n JOIN phrases p ON p.phrase=n.phrase "
                          "WHERE p.status='names' AND n.search=1 AND n.asins IS NULL ORDER BY p.checked_at"):
         print("%s\t%s\t%s" % (r["phrase"], r["name"], (r["what"] or "").replace("\t", " ").replace("\n", " ")))
@@ -830,7 +830,7 @@ def cmd_name_read(con, phrase, name, path, positions):
                       (json.dumps(sorted(keys)), now(), phrase, name))
     if cur.rowcount:
         # a phrase with no Amazon photo of its own (nobody sold it under the phrase) takes the first seller's from here:
-        # its web photo showed another thing and the review dropped the card (solar still, 2026-12-08)
+        # its web photo showed another thing and the review dropped the card (2026-12-08)
         first = next((r for r in org if int(r.get("pos", -1)) in picked and r.get("img")), None)
         if first:
             con.execute("UPDATE phrases SET img_url=?, img=NULL WHERE phrase=? AND coalesce(img_url, '')=''", (first["img"], phrase))

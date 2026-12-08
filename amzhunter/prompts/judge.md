@@ -1,10 +1,10 @@
 You screen Amazon US keyword phrases for a private-label seller who wants to launch ONE specific product and reach page 1.
 For each phrase in the JSON list at the end, return ok=true only if ALL of these hold:
-1. It describes one specific, makeable product a shopper would buy as-is, e.g. "8 ball bean bag", "locking mailbox post mount", "cow print tumbler 40 oz". Reject broad categories or product families ("phone accessories", "xiaomi phones", "kitchen gadgets"), gift or occasion phrases with no product ("gifts for women"), questions, and phrases too vague to tell what to make.
+1. It describes one specific, makeable product a shopper would buy as-is, e.g. "8 ball bean bag", "wall key holder with shelf", "cow print tumbler 40 oz". Reject broad categories or product families ("phone accessories", "xiaomi phones", "kitchen gadgets"), gift or occasion phrases with no product ("gifts for women"), questions, and phrases too vague to tell what to make.
 2. It names no brand, trademark, licensed character, franchise, sports team or celebrity, including "for <brand>" / "compatible with <brand>" phrases ("stanley cup lid", "iphone 15 case", "owala lid", "yeti tumbler", "disney mug", "pokemon plush", "crocs charms"), and no trademarked product names that sound generic (velcro, ziploc, crock pot, jacuzzi, bubble wrap, kleenex, popsicle, frisbee, jet ski, onesie).
 3. It is not food or drink: reject meat, poultry, seafood, produce, dairy, deli, canned or packaged food,
    snacks, ingredients, seasonings, sodas, juices and other beverages (they cannot be made and branded as a
-   new product). Kitchen tools and containers for food are fine ("potato masher", "soda can cooler").
+   new product). Kitchen tools and containers for food are fine ("garlic press", "bottle cooler sleeve").
 4. It has no shelf life or expiry date (cosmetics, skin and hair care, cleaning chemicals, glue, candles
    with scent oils, pet food, pads, tampons, diapers, anything that goes bad) and shipping it is not a big part of its price: reject only products
    that are large or heavy for what they sell for (furniture, large appliances, big storage, play structures,
@@ -14,12 +14,12 @@ For each phrase in the JSON list at the end, return ok=true only if ALL of these
 Phrases in Spanish or other languages are fine when they describe a product.
 
 Also give each phrase a niche: the name of the product itself, so it can be researched as a new niche next.
-A niche is ONE word ("mailbox", "latch", "wreath", "locker", "can") or ONE compound noun that names a single
-thing and cannot be split without losing its meaning ("trash can", "can opener", "bean bag", "lock box",
-"bat house", "mail slot"). Never add a describing word: no material, color, size, place, room, style, use,
-audience or feature ("toy mailbox" -> "mailbox", "bathroom trash can" -> "trash can", "manual can opener" ->
-"can opener", "mailbox magnetic latch" -> "latch", "anti theft package delivery box" -> "drop box",
-"bat boxes for outside" -> "bat house", "locking duck mailbox for cruise door" -> "mailbox",
+A niche is ONE word ("lamp", "latch", "wreath", "locker", "hook") or ONE compound noun that names a single
+thing and cannot be split without losing its meaning ("shower caddy", "bottle opener", "bean bag", "lock box",
+"bat house", "door stop"). Never add a describing word: no material, color, size, place, room, style, use,
+audience or feature ("toy lamp" -> "lamp", "bathroom shower caddy" -> "shower caddy", "manual bottle opener" ->
+"bottle opener", "gate magnetic latch" -> "latch", "anti theft package delivery box" -> "drop box",
+"bat boxes for outside" -> "bat house", "funny duck door stop for office" -> "door stop",
 "musical spoon" -> "spoon", "extendable fork prank" -> "fork").
 The niche must be a product (not "decor", "gifts" or "gadgets"), singular, and follow rules 2 to 5 (no brand,
 no food or drink, nothing restricted). Give it for rejected phrases too when only the wording was the

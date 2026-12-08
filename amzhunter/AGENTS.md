@@ -31,10 +31,12 @@ Amazon US, so a new listing can reach page 1 at launch.
 - Never search a niche or a phrase twice; the database remembers everything.
 - Find new niches in the results: the judge names each phrase's product and every new one becomes a niche
   (lower Cerebro competition = searched sooner). A niche or sub-niche is ONE word or ONE compound noun
-  ("trash can", "bean bag"), never a describing phrase ("bathroom trash can", "toy mailbox").
+  ("shower caddy", "bean bag"), never a describing phrase ("bathroom shower caddy", "toy lamp").
 - Don't stay on one niche: only the 150 phrases with the lowest Cerebro competition go to the judge, and each niche gets at most 20 Amazon checks, lowest Cerebro "Competing Products"
   first; its other approved phrases are kept as `skip`, the niche is reported and the next one is pulled.
-- Seeds are a niche or sub-niche word, e.g. can, mailbox, masher. Seeds go before mined niches.
+- Seeds are the niche words the owner chose at install (never examples from the docs). Seeds go before mined
+  niches. Areas the owner never wants (`~/amzhunter/config/exclude.txt`, one a line, e.g. cooking) are rejected by the
+  judge and never become niches.
 - No product costly to ship (owner, 2026-12-05: then making it in the US is cheaper): its shipping weight, the larger of
   its real weight and its size weight (L x W x H cm / 5000 of the retail box), sets the shipping cost ($3 per
   shipping kg, China -> Amazon US), which must be at most 20% of the price (`SHIP_SHARE_MAX`) and not more than the
@@ -50,17 +52,17 @@ Amazon US, so a new listing can reach page 1 at launch.
   of the same product, whatever its brand, title words, colour, size or claims ("dishwasher safe" in the phrase does
   not shrink the count); only a visible feature that makes another product narrows it ("glass bottom"). When more than
   6 organic titles carry every word of the phrase, the count is at least that many (2026-12-05: Astra had said 3 on a
-  page of 45 deviled egg containers; 5 of 11 recent winners were wrong). Every winner goes to Telegram with a photo
+  page of 45 listings of the product; 5 of 11 recent winners were wrong). Every winner goes to Telegram with a photo
   of the product: from Amazon, or from the web (Bing/Google images, eBay, Pinterest) when Amazon has none.
 - Other names (owner, 2026-12-06, the sources 2026-12-08): a product also sells under other keywords, so a would-be
   winner (after its second read) waits as `names` while the candidates come in: Cerebro reverse ASIN of its competitors
   (the first 5 organic results when it has none); for a phrase of one or two words, Cerebro on the phrase itself
   (`cerebro-keywords.sh`, any search volume); for three words or more, Amazon's search suggestions for its shorter
-  endings, fewest words first (`amazon-suggest.sh`: "useless box", "octopus useless box"; a two-word phrase gets none,
+  endings, fewest words first (`amazon-suggest.sh`: "tape dispenser", "shaped tape dispenser"; a two-word phrase gets none,
   its suggestions only add words); and the Cerebro rows already in the database that hold its words. A strong model
   (the NAMES chain: Opus, Sol, Kimi) keeps only the keywords that describe this very product and adds the names it
-  knows shoppers type (owner 2026-12-07: never broader keywords like "kazoo" or "rubber chicken" for "rubber chicken
-  kazoo", no brand, franchise or game title). Every name then gets its Helium search history (sv-history.sh) and is
+  knows shoppers type (owner 2026-12-07: never broader keywords like "tape dispenser" or "cat decor" for "cat shaped
+  tape dispenser", no brand, franchise or game title). Every name then gets its Helium search history (sv-history.sh) and is
   kept only when people search it at all; the number does not matter (owner, 2026-12-08). The 3 (NAMES_SEARCH) with
   the highest average are searched on Amazon and read (see Models); the seller count is the union, by ASIN, of every
   page, and the rules decide again. A product nobody sold under its phrase takes its first seller's Amazon photo from
@@ -195,6 +197,7 @@ the cards and, when a person must act (Helium, the network, Telegram, database),
 - a niche's results again → `python3 ~/amzhunter/amzdb.py report "<niche>"`
 - "did we search X?" → `python3 ~/amzhunter/amzdb.py seen "<text>"`
 - never search a niche → `python3 ~/amzhunter/amzdb.py drop "<niche>"`
+- never work on an area (cooking, baby products...) → add it as a line to `~/amzhunter/config/exclude.txt`
 - Amazon check page: after the owner has continued it by hand in ego lite → `rm -f ~/amzhunter/state/amazon-wait`, then
   reply: تمام، البوت هيكمّل خلال 5 دقايق
 

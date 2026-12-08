@@ -8,14 +8,14 @@ Competitors = the ORGANIC results (no AD) that sell the same product a shopper s
 whatever their brand, title words, colour, size, pack count or material. Count them all:
 - Words in the phrase that only describe a property most such products have, or one you cannot see in a photo
   (dishwasher safe, with lid, BPA free, durable, waterproof, large, set of 2, reusable, for kids), do NOT make
-  other listings of the product non-competitors. "deviled egg containers with lid dishwasher safe" on a page
-  of 45 deviled egg containers with lids = 45 competitors, not the 3 whose titles say dishwasher safe.
-- Only a feature you can see that makes it a different product narrows the count: "glass bottom springform
-  pan" counts the springform pans with a glass base, not every springform pan; "split pie pan" counts divided
-  pie pans, not round ones; "vr earbuds" counts earbuds made for VR headsets (short cables, a headset in the
-  photo, or a headset named as what they are made for), not every gaming earbud that lists VR among its platforms.
-- A listing for the same use under another name or brand counts ("bagna cauda pot": every small warmer pot
-  sold for bagna cauda, whatever the brand name in the title).
+  other listings of the product non-competitors. "ice cube trays with lid dishwasher safe" on a page
+  of 45 ice cube trays with lids = 45 competitors, not the 3 whose titles say dishwasher safe.
+- Only a feature you can see that makes it a different product narrows the count: "glass lid dutch
+  oven" counts the dutch ovens with a glass lid, not every dutch oven; "double sided griddle" counts two-sided
+  griddles, not flat ones; "kids headphones" counts headphones made for children (a volume limit, small size, a child
+  in the photo or named as the user), not every headphone that lists kids among its buyers.
+- A listing for the same use under another name or brand counts ("fondue pot": every small warmer pot
+  sold for fondue, whatever the brand name in the title).
 - Not competitors: accessories or spare parts for it, a clearly different product type, a broad bundle.
 - When unsure whether a result is this product, count it.
 

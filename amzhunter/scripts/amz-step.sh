@@ -122,7 +122,7 @@ for rep in json.load(sys.stdin):
 for c in json.load(open(sys.argv[1]))["cards"]:
     m += bool(c["img"]); web = " (a web image search result, not a seller\x27s photo: never drop the card for its photo)"
     print("=== CARD\nPHOTO: " + ("attached image %d" % m + (web if c.get("web") else "") if c["img"] else "(none)")
-          + "\n" + c["caption"])' "$f"; } > "${f%.todo}.prompt"   # 2026-12-08: solar still was dropped twice for its web photo
+          + "\n" + c["caption"])' "$f"; } > "${f%.todo}.prompt"   # 2026-12-08: a card was dropped twice for its web photo
     ask "${f%.todo}.json" "$REVIEW" "${f%.todo}.prompt" $(/usr/bin/python3 -c 'import json,sys
 print(" ".join(c["img"] for c in json.load(open(sys.argv[1]))["cards"] if c["img"]))' "$f") || continue
     /usr/bin/python3 -c 'import json,sys

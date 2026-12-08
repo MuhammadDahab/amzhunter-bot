@@ -35,8 +35,12 @@ Talk to the customer in their own language; for an Arabic speaker, use Egyptian 
 5. **Helium email codes (optional):** if Helium sends a code by email at login, can the customer give a webhook that reads that mailbox (URL, header, key)?
    - Without one, a person finishes those rare logins by hand in ego lite.
    - The session is remembered, so this is rare.
-6. **Seed niches:** 5 to 10 one- or two-word product areas to start with, such as `mailbox`, `trash can` or `masher`.
-7. **Rules:** show the defaults below and ask if they want any changed. The default is to keep them.
+6. **Seed niches:** which 5 to 10 niches the bot should start with: one word or one compound noun each, a product
+   type they want to sell (for example a lamp, a hook, a planter: the customer's own choice). Seed only what the
+   customer names. Never seed an example from this repo or a niche someone else worked on, and never invent seeds.
+7. **Excluded areas:** which areas the bot must never work on, for example cooking, baby products or pet supplies.
+   The judge rejects every phrase in them and never opens a niche in them. "None" is a valid answer.
+8. **Rules:** show the defaults below and ask if they want any changed. The default is to keep them.
 
 ### Default rules
 
@@ -168,7 +172,8 @@ hermes -p amzhunter gateway status      # must say running
 ## 8. Seed and watch the first run
 
 ```bash
-python3 ~/amzhunter/amzdb.py seed "mailbox" "trash can" "masher"
+python3 ~/amzhunter/amzdb.py seed "<niche 1>" "<niche 2>" ...   # only the customer's own answers to question 6
+printf '%s\n' "<area 1>" "<area 2>" > ~/amzhunter/config/exclude.txt   # question 7; skip when the answer was none
 ```
 
 Then watch for about 15 to 30 minutes:
@@ -193,5 +198,6 @@ Tell the customer:
 |---|---|
 | Their files | `~/amzhunter`: rules in `AGENTS.md` and at the top of `amzdb.py`, prompts in `prompts/`, models in `config/models.env` |
 | Status, or adding niches | Open any agent and ask it to run `python3 ~/amzhunter/amzdb.py stats` or `... seed "<niche>"` (`amzhunter/AGENTS.md`, "When the owner asks in chat") |
+| Excluding an area later | Add a line to `~/amzhunter/config/exclude.txt` (one area a line) |
 | Updates | `cd ~/amzhunter-bot && git pull && bash install.sh`. It never overwrites `.secrets/`, `data/` or `config/`. |
 | Changing models later | Run `models-setup.py` again with the new provider list, then `check-models.sh`. |

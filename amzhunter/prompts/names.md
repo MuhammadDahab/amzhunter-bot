@@ -8,9 +8,9 @@ suggestions, which have no number: [keyword, monthly search volume or null], hig
 Return only the keywords that describe THIS product itself, as narrowly as PHRASE does: another name for it, another
 wording or word order, the same name with words that describe this product (its use, material, size, buyer), a
 misspelling, or another language. A shopper typing the keyword must be looking for this very product. Example: PHRASE
-"rubber chicken kazoo" (a kazoo shaped like a rubber chicken): "chicken kazoo", "rubber chicken mouth kazoo" and
-"chicken kazoo whistle" describe it; "kazoo", "rubber chicken", "chicken toys", "noise makers", "chicken dog toy" and
-"kazoos for adults" do not (each is broader, or another product). Also add this product's other names that you read
+"cat shaped tape dispenser" (a tape dispenser shaped like a cat): "cat tape dispenser", "kitty tape holder" and
+"cat tape dispenser for desk" describe it; "tape dispenser", "cat decor", "office supplies", "cat toy" and
+"tape dispensers for office" do not (each is broader, or another product). Also add this product's other names that you read
 in the titles, and the other names you know shoppers type for this very product (2 to 5 words, no brand): when
 "keywords" and "titles" are empty (nobody sells it yet), give up to 10 of these. Think it through: what the product is, what
 it does, what else shoppers call it. Each name is checked afterwards in Helium 10's search history and kept only when
