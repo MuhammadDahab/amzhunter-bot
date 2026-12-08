@@ -120,9 +120,9 @@ for rep in json.load(sys.stdin):
     niche=$(/usr/bin/python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["niche"])' "$f")
     { cat "$A/prompts/review.md"; echo; /usr/bin/python3 -c 'import json,sys; m = 0
 for c in json.load(open(sys.argv[1]))["cards"]:
-    m += bool(c["img"]); web = " (a web image search result: nobody sells it on Amazon yet, so never drop the card for its photo)"
-    print("=== CARD\nPHOTO: " + ("attached image %d" % m + (web if c["caption"].startswith("\u2b50") else "") if c["img"] else "(none)")
-          + "\n" + c["caption"])' "$f"; } > "${f%.todo}.prompt"   # 2026-12-08: solar still (0 sellers) was dropped for a lab photo
+    m += bool(c["img"]); web = " (a web image search result, not a seller\x27s photo: never drop the card for its photo)"
+    print("=== CARD\nPHOTO: " + ("attached image %d" % m + (web if c.get("web") else "") if c["img"] else "(none)")
+          + "\n" + c["caption"])' "$f"; } > "${f%.todo}.prompt"   # 2026-12-08: solar still was dropped twice for its web photo
     ask "${f%.todo}.json" "$REVIEW" "${f%.todo}.prompt" $(/usr/bin/python3 -c 'import json,sys
 print(" ".join(c["img"] for c in json.load(open(sys.argv[1]))["cards"] if c["img"]))' "$f") || continue
     /usr/bin/python3 -c 'import json,sys

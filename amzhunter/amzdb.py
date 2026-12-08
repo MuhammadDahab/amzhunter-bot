@@ -879,7 +879,7 @@ def niche_report(con, niche):
             ("سعر متوقع (منتجات مشابهة): %s" if star else "متوسط السعر: %s") % price]
             + (["بدأ البحث عنه: " + since_text(r["sv_since"])] if r["sv_since"] else [])
             + ["كلمات تانية لنفس المنتج: %s" % (("%d (تحت الكارت)" % n) if (n := len(names_shown(con, r["phrase"]))) else "مفيش")]),
-            "names": names_text(con, r["phrase"])})
+            "names": names_text(con, r["phrase"]), "web": bool(r["img"] and not r["img_url"])})   # web = not an Amazon photo
     return {"niche": niche["name"], "text": text, "cards": cards}
 
 

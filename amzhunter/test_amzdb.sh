@@ -187,6 +187,7 @@ cap = c["<b>glass mailbox lid</b>"]["caption"].split("\n")
 assert "بدأ البحث عنه: من أكتر من 3 سنين" in cap and "كلمات تانية لنفس المنتج: 4 (تحت الكارت)" in cap, cap
 assert "كلمات تانية لنفس المنتج: مفيش" in c["<b>iron mailbox lid</b>"]["caption"]
 assert "nobody" not in c["<b>glass mailbox lid</b>"]["names"]
+assert c["<b>glass mailbox lid</b>"]["web"] is False   # no photo at all is not a web photo
 assert c["<b>iron mailbox lid</b>"]["names"] == ""   # only broader keywords: nothing to show'
 # a phrase stuck on its names for a day is decided with what was read
 printf 'Keyword Phrase,Search Volume,Title Density,Competing Products\ntin mailbox lid,900,1,10\n' > $HOME/c6.csv
