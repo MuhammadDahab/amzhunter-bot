@@ -35,8 +35,9 @@ Talk to the customer in their own language; for an Arabic speaker, use Egyptian 
 5. **Helium email codes (optional):** if Helium sends a code by email at login, can the customer give a webhook that reads that mailbox (URL, header, key)?
    - Without one, a person finishes those rare logins by hand in ego lite.
    - The session is remembered, so this is rare.
-6. **Seed niches:** which 5 to 10 niches the bot should start with: one word or one compound noun each, a product
-   type they want to sell (for example a lamp, a hook, a planter: the customer's own choice). Seed only what the
+6. **Seed niches:** which niches the bot should start with, one or more: one word or one compound noun each, a
+   product type they want to sell (for example a lamp, a hook, a planter: the customer's own choice). One is enough:
+   the bot finds new niches by itself from the keywords it judges; a few seeds only give it more variety from the start. Seed only what the
    customer names. Never seed an example from this repo or a niche someone else worked on, and never invent seeds.
 7. **Excluded areas:** which areas the bot must never work on, for example cooking, baby products or pet supplies.
    The judge rejects every phrase in them and never opens a niche in them. "None" is a valid answer.
