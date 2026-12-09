@@ -58,7 +58,11 @@ What one install adds outside the repo:
 3. Update `amzhunter/AGENTS.md` whenever a rule or step changes, and say why it changed.
    If a number or step shown in `docs/guide/` changed, fix it in `amzhunter-guide.html` and re-render its PNGs
    (each `<section>` is one image), so the owner's picture never shows an old rule.
-4. Commit, then push.
+4. Commit, then push. Commit messages are English only, subject and body, with a conventional prefix
+   (`docs:`, `fix(names):`); Arabic belongs in comments and docs, never in a commit message.
+   `README.md` is all Arabic and right-to-left: no English word inside an Arabic sentence (names in Arabic
+   letters, commands, URLs and paths alone in an LTR code block or table cell), and every change to it is
+   checked with desktop and mobile screenshots of the real GitHub page.
 5. Each install updates with:
 
    ```bash

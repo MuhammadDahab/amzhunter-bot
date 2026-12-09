@@ -1,173 +1,252 @@
 <!doctype html>
 <html lang="ar-EG" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>amzhunter: الشرح المصوّر</title>
-<!-- كل <section> صورة: amzhunter-<id>.png. بتترسم على الماك (خط SF Arabic) بـ Chrome headless:
-     --force-device-scale-factor=2 --window-size=948,2000، وبعدها تتقص على حدود الـ section. -->
+<title>صيّاد منتجات أمازون: الشرح المصوّر</title>
+<!-- كل <section> صورة لوحدها: amzhunter-<id>.png، والـ README بيعرضها بالترتيب ده.
+     الرسم: افتح الصفحة في Chromium بعرض 948 وضعف الدقة (deviceScaleFactor 2)، وصوّر كل section لوحده
+     (مثلاً Playwright: page.locator("section#journey").screenshot()).
+     الخط Noto Kufi Arabic جوه fonts/ عشان الصورة تطلع هي هي على أي جهاز ومن غير إنترنت.
+     الإيموجي في كارت تيليجرام محتاج خط إيموجي ملوّن على الجهاز اللي بيرسم.
+     ممنوع كلمة إنجليزي جوه جملة عربي: الأسماء بالحروف العربي (هيليوم 10، تيليجرام)؛ الإنجليزي بس في كلمات الكارت نفسه.
+     أي رقم هنا لازم يطابق الثوابت اللي فوق في amzhunter/amzdb.py. -->
 <style>
-@font-face{font-family:"Hunt";src:local("SF Arabic"),url("file:///System/Library/Fonts/SFArabic.ttf");font-weight:100 900}
-@font-face{font-family:"Hunt Round";src:local("SF Arabic Rounded"),url("file:///System/Library/Fonts/SFArabicRounded.ttf");font-weight:100 900}
-:root{--page:#E8EDF3;--paper:#fff;--ink:#102033;--muted:#5A6A7E;--line:#D9E1EA;
-  --amber:#F59E0B;--amber-bg:#FFF4DE;--go:#15803D;--go-bg:#E2F3E7;--wait:#B45309;--wait-bg:#FDEFD8;--stop:#B42318;--stop-bg:#FDE6E3;
-  --tg:#3390EC;--chat:#D6E5C9}
+@font-face{font-family:"Kufi";src:url("fonts/NotoKufiArabic-Regular.ttf");font-weight:400}
+@font-face{font-family:"Kufi";src:url("fonts/NotoKufiArabic-Bold.ttf");font-weight:700}
+:root{--page:#EAEFF5;--paper:#fff;--ink:#0E1B2C;--soft:#33465C;--muted:#5B6B80;--line:#DCE4EE;
+  --navy:#0F2340;--navy2:#1D3E6B;--sky:#E6EEF8;--sky2:#CFDDEE;
+  --amber:#F5A524;--amber-deep:#B86200;--amber-bg:#FFF4DD;
+  --go:#15784A;--go-bg:#E2F3EA;--wait:#B25D0B;--wait-bg:#FDEFD9;--stop:#B42318;--stop-bg:#FDEBE8;
+  --tg:#3390EC;--chat:#D9E7CB}
 *{box-sizing:border-box}
-body{margin:0;background:var(--page);color:var(--ink);font:24px/1.55 "Hunt","Geeza Pro",sans-serif}
-main{max-width:900px;margin:0 auto;padding:24px}
-section{background:var(--paper);border-radius:32px;padding:52px 56px 40px;margin-bottom:24px}
-h2{font:800 56px/1.15 "Hunt Round","Hunt",sans-serif;margin:0 0 12px}
-.lead{color:var(--muted);font-size:27px;margin:0 0 36px}
-.foot{color:var(--muted);font-size:18px;margin:32px 0 0}
-b{font-weight:700}
+body{margin:0;background:var(--page);color:var(--ink);font:400 22px/1.65 "Kufi","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+main{max-width:948px;margin:0 auto;padding:24px}
+section{background:var(--paper);border-radius:36px;padding:52px 54px 40px;margin-bottom:24px;overflow:hidden;position:relative}
+h2{font:700 50px/1.3 "Kufi",sans-serif;margin:0 0 10px}
+h3{font:700 25px/1.4 "Kufi",sans-serif;margin:0 0 6px}
+.eyebrow{display:inline-block;color:var(--amber-deep);background:var(--amber-bg);border-radius:999px;padding:2px 16px;font-size:17px;font-weight:700;margin-bottom:14px}
+.lead{color:var(--muted);font-size:24px;margin:0 0 34px}
+.foot{color:var(--muted);font-size:16px;margin:30px 0 0;display:flex;align-items:center;gap:10px}
+.foot:before{content:"";width:28px;height:4px;border-radius:2px;background:var(--amber)}
+svg.i{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 
-/* ١: القمع */
-.funnel{display:flex;flex-direction:column;align-items:center}
-.stage{display:flex;align-items:center;gap:22px;padding:20px 34px;border-radius:22px;background:var(--bg)}
-.stage .ico{font-size:44px;line-height:1}
-.stage b{display:block;font-size:29px}
-.stage span{display:block;color:#33465C;font-size:23px}
-.drop{color:var(--stop);font-size:21px;margin:10px 0 12px;display:flex;gap:10px;align-items:baseline;max-width:86%}
-.drop:before{content:"✕";font-weight:800}
-.stage.win{background:var(--amber);box-shadow:0 10px 0 #E08A00}
-.stage.win span{color:#4A2A00}
-.memory{margin-top:34px;background:var(--amber-bg);border-radius:20px;padding:20px 26px;font-size:23px}
+/* ٠: الغلاف */
+.hero{background:radial-gradient(520px 340px at 8% 0%,rgba(245,165,36,.30),transparent 70%),linear-gradient(160deg,var(--navy2),var(--navy) 62%);color:#fff;padding:56px 54px 50px}
+.hero:after{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.07) 1.5px,transparent 1.5px);background-size:26px 26px;pointer-events:none}
+.hero>*{position:relative;z-index:1}
+.hero .eyebrow{background:rgba(245,165,36,.16);color:#FFC766}
+.hero h1{font:700 64px/1.25 "Kufi",sans-serif;margin:0 0 14px}
+.hero h1 em{font-style:normal;color:var(--amber)}
+.hero p{font-size:24px;color:#C9D6E8;margin:0 0 42px;max-width:720px}
+.flow{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 34px 1fr 34px 1fr 34px 1fr;align-items:start}
+.flow li{text-align:center}
+.flow .ic{width:84px;height:84px;margin:0 auto 14px;border-radius:26px;display:grid;place-items:center;font-size:40px;color:#fff;background:rgba(255,255,255,.10);border:1.5px solid rgba(255,255,255,.18)}
+.flow li:last-child .ic{background:var(--amber);border-color:var(--amber);color:var(--navy)}
+.flow b{display:block;font-size:22px;line-height:1.4}
+.flow small{display:block;font-size:17px;color:#9FB3CC;line-height:1.5}
+.flow .to{color:var(--amber);font-size:30px;padding-top:26px}
+
+/* ١: الرحلة */
+.steps{list-style:none;margin:0;padding:0;position:relative}
+.steps:before{content:"";position:absolute;inset-inline-start:25px;top:70px;bottom:70px;border-inline-start:3px dashed var(--sky2)}
+.step{display:grid;grid-template-columns:54px 1fr 236px;gap:0 16px;align-items:stretch;margin-bottom:16px;position:relative}
+.step .num{align-self:center}
+.step .keep{align-self:center}
+.num{width:54px;height:54px;border-radius:50%;background:var(--navy);color:#fff;display:grid;place-items:center;font-weight:700;font-size:22px;box-shadow:0 0 0 6px var(--paper)}
+.card{display:flex;gap:16px;align-items:center;background:var(--sky);border-radius:24px;padding:16px 20px}
+.card .ic{width:52px;height:52px;border-radius:16px;background:#fff;color:var(--navy2);display:grid;place-items:center;font-size:28px;flex:none}
+.card b{display:block;font-size:22px;line-height:1.5}
+.card span{display:block;color:var(--soft);font-size:17.5px;line-height:1.6}
+.drop{display:flex;gap:10px;align-items:flex-start;color:var(--stop);font-size:16px;line-height:1.6;background:var(--stop-bg);border-radius:18px;padding:10px 14px}
+.drop .i{font-size:22px;margin-top:3px;stroke-width:2.6}
+.drop small{display:block;font-size:14px;font-weight:700;opacity:.8}
+.step.win .num{background:var(--amber);color:var(--navy)}
+.step.win .card{background:var(--amber);box-shadow:0 8px 0 #DE8A00}
+.step.win .card .ic{color:var(--amber-deep)}
+.step.win .card span{color:#4A2A00}
+.keep{display:flex;gap:10px;align-items:center;color:var(--go);font-weight:700;font-size:19px;background:var(--go-bg);border-radius:18px;padding:14px 16px}
+.keep .i{font-size:24px;stroke-width:2.6}
+.memory{margin-top:30px;display:flex;gap:16px;align-items:center;background:var(--amber-bg);border-radius:22px;padding:20px 24px;font-size:20px}
+.memory .i{font-size:34px;color:var(--amber-deep)}
 
 /* ٢: الشروط */
-.lights{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:22px}
-.light{border-radius:24px;padding:22px 22px 24px;background:var(--bg);color:var(--fg)}
-.light .n{font:800 36px/1.2 "Hunt Round","Hunt",sans-serif}
-.light .dots{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 16px;min-height:52px;align-content:flex-start}
-.light .dots i{width:19px;height:19px;border-radius:6px;background:var(--fg)}
-.light b{display:block;font-size:28px}
-.light span{display:block;font-size:22px;color:var(--ink)}
-.cap{font-size:21px;color:var(--muted);margin:0 0 30px}
+.lights{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:8px 0 14px}
+.light{border-radius:26px;padding:22px 24px 24px;background:var(--bg);color:var(--fg);border:2px solid var(--bd)}
+.light .n{font:700 32px/1.3 "Kufi",sans-serif}
+.light .who{display:flex;flex-wrap:wrap;gap:1px;margin:12px 0 14px;min-height:34px;align-content:flex-start;font-size:26px}
+.light b{display:block;font-size:25px}
+.light span{display:block;font-size:19px;color:var(--ink);line-height:1.55}
+.cap{font-size:18px;color:var(--muted);margin:0 0 28px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
-.box{border:2px solid var(--line);border-radius:24px;padding:24px 26px}
-.box h3{font:800 28px/1.3 "Hunt Round","Hunt",sans-serif;margin:0 0 6px}
-.box p{margin:0;font-size:21px;color:#33465C}
-.bars{display:flex;align-items:flex-end;gap:14px;height:170px;margin:18px 0 6px;position:relative;border-bottom:2px solid var(--line)}
-.bars .bar{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
-.bars .bar i{display:block;width:100%;border-radius:10px 10px 0 0;background:#9DB5D1}
-.bars .bar em{font-style:normal;font-weight:700;font-size:21px}
-.bars .min{position:absolute;inset-inline:0;border-top:3px dashed var(--go);font-size:18px;color:var(--go);font-weight:700}
-.bars .min span{position:absolute;inset-inline-start:0;top:-30px;background:var(--paper);padding-inline-end:8px}
-.months{display:flex;gap:14px;font-size:18px;color:var(--muted);text-align:center}
+.box{border:2px solid var(--line);border-radius:26px;padding:24px 26px}
+.box p{margin:0;font-size:19px;color:var(--soft);line-height:1.65}
+.chart{position:relative;height:190px;margin:22px 0 4px;display:flex;align-items:flex-end;gap:14px;border-bottom:2px solid var(--line)}
+.chart .bar{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
+.chart .bar i{display:block;width:100%;border-radius:12px 12px 0 0;background:#A9BDD6}
+.chart .bar em{font-style:normal;font-weight:700;font-size:19px}
+.chart .min{position:absolute;inset-inline:0;border-top:3px dashed var(--go)}
+.chart .min span{position:absolute;inset-inline-start:0;top:-34px;color:var(--go);font-weight:700;font-size:17px;background:var(--paper);padding-inline-end:8px}
+.months{display:flex;gap:14px;font-size:16px;color:var(--muted);text-align:center}
 .months span{flex:1}
-.verdict{margin-top:14px;background:var(--stop-bg);color:var(--stop);border-radius:14px;padding:10px 16px;font-size:21px}
-.price{margin:18px 0 8px;height:56px;border-radius:14px;background:#DCE6F1;display:flex;overflow:hidden;font-size:17px;font-weight:700}
-.price .ship{width:20%;background:var(--amber);display:flex;align-items:center;justify-content:center}
-.price .rest{flex:1;display:flex;align-items:center;justify-content:center;color:#33465C}
-.cheap{margin-top:16px;border-top:2px solid var(--line);padding-top:14px}
-.cheap div{font-size:21px;display:flex;gap:10px}
-.ok{color:var(--go);font-weight:800}.no{color:var(--stop);font-weight:800}
-.never{margin-top:18px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.never h3{font:800 26px/1 "Hunt Round","Hunt",sans-serif;margin:0 0 0 6px}
-.never span{background:var(--stop-bg);color:var(--stop);border-radius:999px;padding:6px 16px;font-size:20px;font-weight:600}
+.verdict{margin-top:14px;display:flex;gap:10px;align-items:center;background:var(--stop-bg);color:var(--stop);border-radius:16px;padding:10px 16px;font-size:18px}
+.price{margin:20px 0 10px;height:58px;border-radius:16px;background:var(--sky);display:flex;overflow:hidden;font-size:17px;font-weight:700}
+.price .ship{width:20%;background:var(--amber);color:var(--navy);display:flex;align-items:center;justify-content:center}
+.price .rest{flex:1;display:flex;align-items:center;justify-content:center;color:var(--soft)}
+.cheap{margin-top:18px;border-top:2px solid var(--line);padding-top:16px}
+.cheap div{font-size:19px;display:flex;gap:10px;align-items:flex-start;line-height:1.6;margin-bottom:4px}
+.cheap .i{font-size:22px;margin-top:4px;stroke-width:2.8}
+.ok{color:var(--go)}.no{color:var(--stop)}
+.never{margin-top:22px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.never h3{margin:0 0 0 6px}
+.never span{background:var(--stop-bg);color:var(--stop);border-radius:999px;padding:5px 16px;font-size:18px;font-weight:700}
+.also-h{margin-top:22px;display:flex;gap:14px;align-items:center;background:var(--sky);border-radius:20px;padding:14px 20px;font-size:18px;color:var(--soft)}
+.also-h .i{font-size:26px;color:var(--navy2)}
 
-/* ٣: تيليجرام */
-.tgwrap{display:grid;grid-template-columns:430px 1fr;gap:30px;align-items:start}
-.phone{border-radius:28px;overflow:hidden;border:2px solid var(--line);background:var(--chat)}
+/* ٣: الكارت */
+.tgwrap{display:grid;grid-template-columns:440px 1fr;gap:30px;align-items:start}
+.phone{border-radius:30px;overflow:hidden;border:2px solid var(--line);background:var(--chat);box-shadow:0 18px 40px -24px rgba(15,35,64,.45)}
 .tghead{background:#fff;display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid var(--line)}
-.tghead .av{width:44px;height:44px;border-radius:50%;background:var(--tg);color:#fff;display:grid;place-items:center;font-size:24px}
-.tghead b{display:block;font-size:20px;line-height:1.2}.tghead small{color:var(--muted);font-size:16px}
+.tghead .av{width:44px;height:44px;border-radius:50%;background:var(--tg);color:#fff;display:grid;place-items:center;font-size:22px}
+.tghead b{display:block;font-size:19px;line-height:1.3}.tghead small{color:var(--muted);font-size:15px}
 .chat{padding:16px 14px 18px;display:flex;flex-direction:column;gap:10px}
 .bubble{background:#fff;border-radius:18px;overflow:hidden;box-shadow:0 1px 1px rgba(16,32,51,.12)}
-.bubble svg{display:block;width:100%;height:auto}
-.cap2{padding:10px 14px 6px;font-size:18px;line-height:1.5}
-.ln{display:flex;gap:8px;align-items:baseline}
-.ln bdi{flex:1}
-.k{flex:none;width:24px;height:24px;border-radius:50%;background:var(--amber);color:#3D2400;font:800 15px/24px sans-serif;text-align:center}
+.bubble svg.pic{display:block;width:100%;height:auto}
+.cap2{padding:10px 14px 4px;font-size:16px;line-height:1.75}
+.ln{display:flex;gap:8px;align-items:center}
+.ln bdi{flex:1;text-align:right}
+.k{flex:none;width:24px;height:24px;border-radius:50%;background:var(--amber);color:var(--navy);font:700 14px/24px "Kufi",sans-serif;text-align:center}
 .time{color:#8696A8;font-size:13px;text-align:left;padding:0 12px 6px}
-.reply{padding:8px 14px 10px;font-size:17px;line-height:1.5}
-.quote{border-inline-start:3px solid var(--tg);background:#EEF5FD;border-radius:6px;padding:3px 10px;margin-bottom:6px;font-size:15px;color:var(--tg)}
+.reply{padding:8px 14px 10px;font-size:15px;line-height:1.75}
+.quote{border-inline-start:3px solid var(--tg);background:#EEF5FD;border-radius:6px;padding:2px 10px;margin-bottom:6px;font-size:14px;color:var(--tg);direction:ltr;text-align:right}
 .reply .en{direction:ltr;text-align:right}
-.ln bdi{text-align:right}
-.legend{display:flex;flex-direction:column;gap:16px;padding-top:6px}
+.legend{display:flex;flex-direction:column;gap:14px}
 .legend .row{display:flex;gap:14px;align-items:flex-start}
-.legend .k{width:34px;height:34px;font-size:19px;line-height:34px;margin-top:2px}
-.legend b{display:block;font-size:24px;line-height:1.3}
-.legend p{margin:0;font-size:20px;color:#33465C;line-height:1.45}
+.legend .k{width:34px;height:34px;font-size:17px;line-height:34px;margin-top:4px}
+.legend b{display:block;font-size:22px;line-height:1.4}
+.legend p{margin:0;font-size:18px;color:var(--soft);line-height:1.6}
+.tag{align-self:flex-start;background:var(--amber-bg);color:var(--amber-deep);border-radius:999px;padding:2px 14px;font-size:15px;font-weight:700}
 .also{margin-top:28px;display:grid;grid-template-columns:1fr 1fr;gap:16px}
-.also div{background:var(--page);border-radius:18px;padding:16px 20px;font-size:20px}
-.tag{display:inline-block;background:var(--amber-bg);color:#8A4B00;border-radius:999px;padding:2px 12px;font-size:16px;font-weight:700;margin-bottom:10px}
+.also div{background:var(--sky);border-radius:20px;padding:16px 20px;font-size:18px;line-height:1.6;color:var(--soft)}
+.also b{display:block;color:var(--ink);font-size:19px}
 </style></head><body><main>
 
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20.5 20.5 16 16"/></symbol>
+  <symbol id="i-ai" viewBox="0 0 24 24"><path d="M10 3.5l1.7 4.6 4.6 1.7-4.6 1.7L10 16.1l-1.7-4.6-4.6-1.7 4.6-1.7z"/><path d="M18 13.5l.9 2.3 2.3.9-2.3.9-.9 2.3-.9-2.3-2.3-.9 2.3-.9z"/></symbol>
+  <symbol id="i-cart" viewBox="0 0 24 24"><path d="M2.5 3.5h2.2l2.4 11.3a1.8 1.8 0 0 0 1.8 1.4h8.3a1.8 1.8 0 0 0 1.7-1.3L21 7.5H5.6"/><circle cx="9.5" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/></symbol>
+  <symbol id="i-swap" viewBox="0 0 24 24"><path d="M16.5 3.5 20 7l-3.5 3.5"/><path d="M4 11V9.5A2.5 2.5 0 0 1 6.5 7H20"/><path d="M7.5 20.5 4 17l3.5-3.5"/><path d="M20 13v1.5a2.5 2.5 0 0 1-2.5 2.5H4"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M21.5 2.5 10.5 13.5"/><path d="M21.5 2.5 15 21l-4.5-7.5L3 9z"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-ok" viewBox="0 0 24 24"><path d="M4.5 12.5 9.5 17.5 19.5 6.5"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="M20 12H5"/><path d="M11 5.5 4.5 12l6.5 6.5"/></symbol>
+  <symbol id="i-loop" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.3-4.9L3.5 8.5"/><path d="M3.5 3.5v5h5"/><path d="M4 13a8 8 0 0 0 14.3 4.9l2.2-2.4"/><path d="M20.5 20.5v-5h-5"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" fill="currentColor"/><path d="M4.5 21c.6-4 3.7-6.5 7.5-6.5s6.9 2.5 7.5 6.5z" fill="currentColor"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3.5 20.5h17"/><path d="M7 17v-5M12 17V7M17 17v-8"/></symbol>
+</svg>
+
+<section id="hero" class="hero">
+  <span class="eyebrow">بوت بيشتغل لوحده على الماك، 24 ساعة</span>
+  <h1>صيّاد منتجات <em>أمازون</em></h1>
+  <p>بيدوّر طول اليوم على منتجات الناس بتدوّر عليها في أمازون أمريكا وقليل اللي بيبيعها، ويبعتلك بس اللي يستاهل.</p>
+  <ol class="flow">
+    <li><div class="ic"><svg class="i"><use href="#i-search"/></svg></div><b>بيقرا الكلمات</b><small>من هيليوم 10</small></li>
+    <li class="to"><svg class="i"><use href="#i-left"/></svg></li>
+    <li><div class="ic"><svg class="i"><use href="#i-ai"/></svg></div><b>بيفلترها</b><small>بالأرقام والذكاء الاصطناعي</small></li>
+    <li class="to"><svg class="i"><use href="#i-left"/></svg></li>
+    <li><div class="ic"><svg class="i"><use href="#i-cart"/></svg></div><b>بيعدّ البايعين</b><small>في أمازون أمريكا</small></li>
+    <li class="to"><svg class="i"><use href="#i-left"/></svg></li>
+    <li><div class="ic"><svg class="i"><use href="#i-send"/></svg></div><b>بيبعتلك كارت</b><small>على جروب تيليجرام</small></li>
+  </ol>
+</section>
+
 <section id="journey">
+  <span class="eyebrow">الرحلة</span>
   <h2>إزاي البوت بيلاقي منتج؟</h2>
-  <p class="lead">بيبدأ بآلاف الكلمات، وكل خطوة بتشيل اللي مش نافع. اللي يوصل لآخر القمع بس هو اللي بيوصلك.</p>
-  <div class="funnel">
-    <div class="stage" style="width:100%;--bg:#DDE7F3"><div class="ico">🔎</div><div><b>بيجيب الكلمات من Helium 10</b><span>كل كلمات البحث اللي ليها علاقة بالنيش</span></div></div>
-    <p class="drop">بيتشال: أقل من 800 بحث في الشهر أو أكتر من 40,000، والمنافسة العالية</p>
-    <div class="stage" style="width:93%;--bg:#D2DFEF"><div class="ico">🧠</div><div><b>الذكاء الاصطناعي بيقرا كل كلمة</b><span>أقل 150 كلمة في المنافسة من كل نيش</span></div></div>
-    <p class="drop">بيتشال: الكلام العام، البراندات، الأكل والشرب، وأي حاجة ليها صلاحية</p>
-    <div class="stage" style="width:86%;--bg:#C6D6EA"><div class="ico">🛒</div><div><b>بيفتح أمازون أمريكا</b><span>أول 20 كلمة، ويعدّ البايعين من صور المنتجات</span></div></div>
-    <p class="drop">بيتشال: 7 بايعين أو أكتر، والشحن الغالي، والمنتج اللي مش بيكسب</p>
-    <div class="stage" style="width:79%;--bg:#BACDE5"><div class="ico">🔁</div><div><b>بيدوّر على أسماء تانية</b><span>لحد 3 أسماء الناس بتدوّر بيها، ويعدّ بايعينها</span></div></div>
-    <p class="drop">بيتشال: منتج طلع له بايعين كتير باسم تاني</p>
-    <div class="stage" style="width:72%;--bg:#AEC4E0"><div class="ico">👀</div><div><b>مراجعة أخيرة</b><span>موديل قوي بيبص على الصورة والأرقام</span></div></div>
-    <p class="drop">بيتشال: صورة مش للمنتج، أو أرقام مش راكبة على بعض</p>
-    <div class="stage win" style="width:65%"><div class="ico">📩</div><div><b>كارت على تيليجرام</b><span>صورة المنتج والأرقام اللي محتاجها</span></div></div>
-  </div>
-  <p class="memory">البوت شغال لوحده طول اليوم، وفاكر كل كلمة فحصها، فمفيش كلمة بتتفحص مرتين. ولما نيش يخلص، بيكمّل على نيش جديد لقاه في الكلمات.</p>
-  <p class="foot">القواعد من amzdb.py في الريبو، ديسمبر 2026</p>
+  <p class="lead">بيبدأ بآلاف الكلمات، وكل خطوة بتشيل اللي مش نافع. اللي يوصل للآخر بس هو اللي بيوصلك.</p>
+  <ol class="steps">
+    <li class="step"><span class="num">1</span>
+      <div class="card"><div class="ic"><svg class="i"><use href="#i-search"/></svg></div><div><b>بيجيب الكلمات من هيليوم 10</b><span>كل كلمات البحث اللي ليها علاقة بالنيش</span></div></div>
+      <div class="drop"><svg class="i"><use href="#i-x"/></svg><div><small>بيتشال</small>أقل من 800 بحث في الشهر أو أكتر من 40,000، والمنافسة العالية</div></div></li>
+    <li class="step"><span class="num">2</span>
+      <div class="card"><div class="ic"><svg class="i"><use href="#i-ai"/></svg></div><div><b>الذكاء الاصطناعي بيقرا كل كلمة</b><span>أقل 150 كلمة في المنافسة من كل نيش</span></div></div>
+      <div class="drop"><svg class="i"><use href="#i-x"/></svg><div><small>بيتشال</small>الكلام العام، والبراندات، والأكل والشرب، وأي حاجة ليها صلاحية</div></div></li>
+    <li class="step"><span class="num">3</span>
+      <div class="card"><div class="ic"><svg class="i"><use href="#i-cart"/></svg></div><div><b>بيفتح أمازون أمريكا</b><span>أول 20 كلمة، ويعدّ البايعين من صور المنتجات</span></div></div>
+      <div class="drop"><svg class="i"><use href="#i-x"/></svg><div><small>بيتشال</small>7 بايعين أو أكتر، والشحن الغالي، والمنتج اللي مش بيكسب</div></div></li>
+    <li class="step"><span class="num">4</span>
+      <div class="card"><div class="ic"><svg class="i"><use href="#i-swap"/></svg></div><div><b>بيدوّر على أسماء تانية</b><span>لحد 3 أسماء الناس بتدوّر بيها على نفس المنتج، ويعدّ بايعينها</span></div></div>
+      <div class="drop"><svg class="i"><use href="#i-x"/></svg><div><small>بيتشال</small>منتج طلع له بايعين كتير باسم تاني</div></div></li>
+    <li class="step"><span class="num">5</span>
+      <div class="card"><div class="ic"><svg class="i"><use href="#i-eye"/></svg></div><div><b>مراجعة أخيرة</b><span>موديل قوي بيبص على الصورة والأرقام</span></div></div>
+      <div class="drop"><svg class="i"><use href="#i-x"/></svg><div><small>بيتشال</small>صورة مش للمنتج، أو أرقام مش راكبة على بعض</div></div></li>
+    <li class="step win"><span class="num">6</span>
+      <div class="card"><div class="ic"><svg class="i"><use href="#i-send"/></svg></div><div><b>كارت على تيليجرام</b><span>صورة المنتج والأرقام اللي محتاجها</span></div></div>
+      <div class="keep"><svg class="i"><use href="#i-ok"/></svg>ده اللي بيوصلك</div></li>
+  </ol>
+  <p class="memory"><svg class="i"><use href="#i-loop"/></svg><span>البوت فاكر كل كلمة فحصها، فمفيش كلمة بتتفحص مرتين. ولما نيش يخلص، بيكمّل على نيش جديد لقاه في الكلمات.</span></p>
+  <p class="foot">الأرقام زي ما هي في كود البوت، ديسمبر 2026</p>
 </section>
 
 <section id="rules">
+  <span class="eyebrow">الشروط</span>
   <h2>إمتى المنتج يعدّي؟</h2>
   <p class="lead">الشروط دي كلها لازم تتحقق مع بعض.</p>
+  <h3>عدد البايعين في الصفحة الأولى</h3>
   <div class="lights">
-    <div class="light" style="--bg:var(--go-bg);--fg:var(--go)"><div class="n">من 0 لـ 2</div><div class="dots"><i></i><i></i></div><b>يعدّي</b><span>بأي طلب فوق 800</span></div>
-    <div class="light" style="--bg:var(--wait-bg);--fg:var(--wait)"><div class="n">من 3 لـ 6</div><div class="dots"><i></i><i></i><i></i><i></i><i></i><i></i></div><b>يعدّي بشرط</b><span>10,000 بحث في الشهر أو أكتر</span></div>
-    <div class="light" style="--bg:var(--stop-bg);--fg:var(--stop)"><div class="n">7 أو أكتر</div><div class="dots"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><b>مرفوض</b><span>حتى لو الطلب عالي</span></div>
+    <div class="light" style="--bg:var(--go-bg);--fg:var(--go);--bd:#BFE3CE"><div class="n">لحد 2</div><div class="who"><svg class="i"><use href="#i-user"/></svg><svg class="i"><use href="#i-user"/></svg></div><b>يعدّي</b><span>بأي طلب فوق 800 بحث في الشهر</span></div>
+    <div class="light" style="--bg:var(--wait-bg);--fg:var(--wait);--bd:#F6D7A8"><div class="n">من 3 لـ 6</div><div class="who"><svg class="i"><use href="#i-user"/></svg><svg class="i"><use href="#i-user"/></svg><svg class="i"><use href="#i-user"/></svg><svg class="i"><use href="#i-user"/></svg><svg class="i"><use href="#i-user"/></svg><svg class="i"><use href="#i-user"/></svg></div><b>يعدّي بشرط</b><span>10,000 بحث في الشهر أو أكتر</span></div>
+    <div class="light" style="--bg:var(--stop-bg);--fg:var(--stop);--bd:#F5C6BF"><div class="n">7 أو أكتر</div><div class="who"><svg class="i"><use href="#i-user"/></svg><svg class="i"><use href="#i-user"/></svg><svg class="i"><use href="#i-user"/></svg><svg class="i"><use href="#i-user"/></svg><svg class="i"><use href="#i-user"/></svg><svg class="i"><use href="#i-user"/></svg><svg class="i"><use href="#i-user"/></svg></div><b>مرفوض</b><span>حتى لو الطلب عالي</span></div>
   </div>
-  <p class="cap">المربعات دي البايعين: كل بايع منتجه هو نفس المنتج في الصفحة الأولى، مش أي إعلان.</p>
+  <p class="cap">البايع هنا هو اللي منتجه هو نفس المنتج بالظبط، مش أي إعلان ولا منتج شبهه.</p>
   <div class="grid2">
     <div class="box">
       <h3>الطلب</h3>
-      <p>متوسط البحث في آخر 3 شهور لازم يكون أكتر من 800 ولحد 40,000 في الشهر. الشهر اللي مفيهوش بيانات بيتحسب صفر.</p>
-      <div class="bars">
-        <div class="min" style="bottom:calc(800 / 900 * 100%)"><span>الحد 800</span></div>
-        <div class="bar"><em>400</em><i style="height:calc(400 / 900 * 100%)"></i></div>
-        <div class="bar"><em>500</em><i style="height:calc(500 / 900 * 100%)"></i></div>
-        <div class="bar"><em>550</em><i style="height:calc(550 / 900 * 100%)"></i></div>
+      <p>متوسط البحث في آخر 3 شهور لازم يكون فوق 800 ولحد 40,000 في الشهر. الشهر اللي مفيهوش بيانات بيتحسب صفر.</p>
+      <div class="chart">
+        <div class="min" style="bottom:calc(800 / 900 * 100%)"><span>الحد الأدنى 800</span></div>
+        <div class="bar"><em>400</em><i style="height:calc(400 / 900 * 100% - 30px)"></i></div>
+        <div class="bar"><em>500</em><i style="height:calc(500 / 900 * 100% - 30px)"></i></div>
+        <div class="bar"><em>550</em><i style="height:calc(550 / 900 * 100% - 30px)"></i></div>
       </div>
       <div class="months"><span>من 3 شهور</span><span>من شهرين</span><span>الشهر ده</span></div>
-      <p class="verdict">المتوسط 483، أقل من 800، فالكلمة بتتشال.</p>
+      <p class="verdict"><svg class="i"><use href="#i-x"/></svg><span>المتوسط 483، أقل من 800، فالكلمة بتتشال.</span></p>
     </div>
     <div class="box">
       <h3>الشحن والسعر</h3>
       <p>الشحن من الصين لمخزن أمازون 3 دولار لكل كيلو، على الوزن الأكبر: الحقيقي ولا الحجمي.</p>
       <div class="price"><div class="ship">6 دولار</div><div class="rest">سعر البيع 30 دولار</div></div>
-      <p>البرتقالي هو الشحن: لازم ميعديش 20% من السعر، ولا يبقى أغلى من المنتج نفسه.</p>
+      <p>البرتقالي هو الشحن: لازم ميعديش خُمس السعر، ولا يبقى أغلى من المنتج نفسه.</p>
       <div class="cheap">
         <h3>أقل من 15 دولار؟</h3>
-        <div><span class="ok">✓</span><span>مفيش بايعين، والتكلفة كلها 7 دولار أو أقل</span></div>
-        <div><span class="ok">✓</span><span>بايع واحد، والمكسب أكتر من 7 دولار</span></div>
-        <div><span class="no">✕</span><span>غير كده مرفوض</span></div>
+        <div><svg class="i ok"><use href="#i-ok"/></svg><span>مفيش بايعين، والتكلفة كلها 7 دولار أو أقل</span></div>
+        <div><svg class="i ok"><use href="#i-ok"/></svg><span>بايع واحد، والمكسب أكتر من 7 دولار</span></div>
+        <div><svg class="i no"><use href="#i-x"/></svg><span>غير كده مرفوض</span></div>
       </div>
     </div>
   </div>
   <div class="never"><h3>ممنوع دايمًا:</h3><span>براند أو اسم محمي</span><span>أكل وشرب</span><span>ليه تاريخ صلاحية</span><span>منتج مقيّد</span><span>فئة عامة مش منتج واحد</span><span>كبير أو تقيل على سعره</span><span>المجالات اللي انت رافضها</span></div>
-  <p class="cap" style="margin:22px 0 0">ومن Helium كمان: كثافة العناوين أقل من 2، والمنتجات المنافسة أقل من 1,000.</p>
-  <p class="foot">القواعد من amzdb.py في الريبو، ديسمبر 2026</p>
+  <p class="also-h"><svg class="i"><use href="#i-chart"/></svg><span>ومن هيليوم 10 كمان: كثافة العناوين أقل من 2، والمنتجات المنافسة أقل من 1,000.</span></p>
+  <p class="foot">الأرقام زي ما هي في كود البوت، ديسمبر 2026</p>
 </section>
 
 <section id="telegram">
+  <span class="eyebrow">الكارت</span>
   <h2>إزاي تقرا الكارت؟</h2>
   <p class="lead">كل منتج يعدّي بيوصلك في كارت زي ده على جروب تيليجرام.</p>
   <div class="tgwrap">
     <div class="phone">
-      <div class="tghead"><div class="av">🛒</div><div><b>فرص أمازون</b><small>البوت</small></div></div>
+      <div class="tghead"><div class="av"><svg class="i"><use href="#i-cart"/></svg></div><div><b>فرص أمازون</b><small>البوت</small></div></div>
       <div class="chat">
         <div class="bubble">
-          <svg viewBox="0 0 430 250" role="img" aria-label="صورة توضيحية لحامل أقلام على شكل سحابة">
+          <svg class="pic" viewBox="0 0 430 250" role="img" aria-label="صورة توضيحية لحامل أقلام على شكل سحابة">
             <rect width="430" height="250" fill="#EAF2FA"/>
             <ellipse cx="215" cy="222" rx="128" ry="11" fill="#CBD9E7"/>
-            <g transform="rotate(-14 180 150)"><rect x="172" y="34" width="16" height="130" rx="7" fill="#F59E0B"/><path d="M172 40 L180 16 L188 40Z" fill="#7A4A00"/></g>
+            <g transform="rotate(-14 180 150)"><rect x="172" y="34" width="16" height="130" rx="7" fill="#F5A524"/><path d="M172 40 L180 16 L188 40Z" fill="#7A4A00"/></g>
             <g><rect x="207" y="22" width="16" height="140" rx="7" fill="#3390EC"/><path d="M207 28 L215 4 L223 28Z" fill="#163E6B"/></g>
             <g transform="rotate(12 250 150)"><rect x="242" y="40" width="16" height="124" rx="7" fill="#E5484D"/><path d="M242 46 L250 22 L258 46Z" fill="#7A1C1F"/></g>
             <g fill="#B7CCE0"><circle cx="158" cy="164" r="47"/><circle cx="215" cy="146" r="60"/><circle cx="273" cy="166" r="45"/><rect x="112" y="160" width="206" height="62" rx="31"/></g>
             <g fill="#fff"><circle cx="158" cy="164" r="43"/><circle cx="215" cy="146" r="56"/><circle cx="273" cy="166" r="41"/><rect x="116" y="164" width="198" height="54" rx="27"/></g>
-            <circle cx="196" cy="176" r="5" fill="#102033"/><circle cx="234" cy="176" r="5" fill="#102033"/>
-            <path d="M205 190 Q215 199 225 190" stroke="#102033" stroke-width="4" fill="none" stroke-linecap="round"/>
+            <circle cx="196" cy="176" r="5" fill="#0E1B2C"/><circle cx="234" cy="176" r="5" fill="#0E1B2C"/>
+            <path d="M205 190 Q215 199 225 190" stroke="#0E1B2C" stroke-width="4" fill="none" stroke-linecap="round"/>
             <circle cx="184" cy="190" r="7" fill="#FFC9CF"/><circle cx="246" cy="190" r="7" fill="#FFC9CF"/>
           </svg>
           <div class="cap2">
@@ -198,14 +277,14 @@ b{font-weight:700}
       <div class="row"><span class="k">3</span><div><b>الطلب</b><p>متوسط البحث في الشهر، من آخر 3 شهور.</p></div></div>
       <div class="row"><span class="k">4</span><div><b>السعر</b><p>متوسط سعر البايعين. لو مفيش بايعين خالص بيظهر ⭐ قبل الكلمة، وسعر متوقع من منتجات شبهه.</p></div></div>
       <div class="row"><span class="k">5</span><div><b>من إمتى بيدوّروا عليه</b><p>يقولك المنتج طلبه جديد ولا قديم.</p></div></div>
-      <div class="row"><span class="k">6</span><div><b>الأسماء التانية</b><p>في رد تحت الكارت. 🔍 جنب الاسم معناها إن بايعينه اتعدّوا.</p></div></div>
+      <div class="row"><span class="k">6</span><div><b>الأسماء التانية</b><p>في رد تحت الكارت. علامة 🔍 جنب الاسم معناها إن بايعينه اتعدّوا.</p></div></div>
     </div>
   </div>
   <div class="also">
-    <div>🎄 المنتجات الموسمية بتيجي في رسالة لوحدها، بعدد البايعين بس.</div>
-    <div>⚠️ رسالة تانية مش هتوصلك غير لما حاجة تحتاج إيدك، زي تسجيل دخول Helium.</div>
+    <div><b>🎄 المنتجات الموسمية</b>بتيجي في رسالة لوحدها، بعدد البايعين بس.</div>
+    <div><b>⚠️ رسالة تنبيه</b>مش هتوصلك غير لما حاجة تحتاج إيدك، زي تسجيل الدخول على هيليوم 10.</div>
   </div>
-  <p class="foot">شكل الكارت من amzdb.py في الريبو، ديسمبر 2026</p>
+  <p class="foot">شكل الكارت زي ما هو في كود البوت، ديسمبر 2026</p>
 </section>
 
 </main></body></html>
