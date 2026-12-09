@@ -2,10 +2,13 @@
 <html lang="ar-EG" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>صيّاد منتجات أمازون: الشرح المصوّر</title>
 <!-- كل <section> صورة لوحدها: amzhunter-<id>.png، والـ README بيعرضها بالترتيب ده.
-     الرسم: افتح الصفحة في Chromium بعرض 948 وضعف الدقة (deviceScaleFactor 2)، وصوّر كل section لوحده
-     (مثلاً Playwright: page.locator("section#journey").screenshot()).
+     الرسم: افتح الصفحة في Chromium بعرض 948 وضعف الدقة (deviceScaleFactor 2)، وخلّي خلفية html و body شفافة
+     (html,body{background:transparent}) وصوّر كل section لوحده من غير خلفية، عشان أركان الكارت تطلع شفافة على GitHub.
+     مثلاً Playwright: page.locator("section#journey").screenshot({omitBackground: true}).
      الخط Noto Kufi Arabic جوه fonts/ عشان الصورة تطلع هي هي على أي جهاز ومن غير إنترنت.
-     الإيموجي في كارت تيليجرام محتاج خط إيموجي ملوّن على الجهاز اللي بيرسم.
+     الإنجليزي اللي في كارت تيليجرام بخط النظام (زي تيليجرام نفسه)، لأن حروف Kufi اللاتيني مالهاش وزن عريض.
+     الإيموجي محتاج خط إيموجي ملوّن على الجهاز اللي بيرسم: على الماك موجود، وعلى WSL ضيف /mnt/c/Windows/Fonts
+     لـ fontconfig (FONTCONFIG_FILE) عشان يلاقي Segoe UI Emoji و Segoe UI.
      ممنوع كلمة إنجليزي جوه جملة عربي: الأسماء بالحروف العربي (هيليوم 10، تيليجرام)؛ الإنجليزي بس في كلمات الكارت نفسه.
      أي رقم هنا لازم يطابق الثوابت اللي فوق في amzhunter/amzdb.py. -->
 <style>
@@ -113,6 +116,8 @@ svg.i{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 .cap2{padding:10px 14px 4px;font-size:16px;line-height:1.75}
 .ln{display:flex;gap:8px;align-items:center}
 .ln bdi{flex:1;text-align:right}
+.cap2 b,.quote,.reply .en{font-family:"Segoe UI","Helvetica Neue",Arial,"Apple Color Emoji","Segoe UI Emoji",sans-serif}
+.cap2 b{font-weight:700;font-size:17px}
 .k{flex:none;width:24px;height:24px;border-radius:50%;background:var(--amber);color:var(--navy);font:700 14px/24px "Kufi",sans-serif;text-align:center}
 .time{color:#8696A8;font-size:13px;text-align:left;padding:0 12px 6px}
 .reply{padding:8px 14px 10px;font-size:15px;line-height:1.75}
