@@ -47,6 +47,10 @@ await run("helium-ensure", async (page, task) => {
     if ((await path()).startsWith("/user/code-required")) sentAfter = Math.floor(Date.now() / 1000) - 600;
   }
   if ((await path()).startsWith("/user/signin")) {
+    // "I'm not a robot" على صفحة اللوجين: البوت مابيحلّهاش، والفورم من غيرها بيفشل ويزوّد شك Helium. كان كل role بيبعته
+    // تاني كل دورة (2026-12-10، الأونر: "مين قال للبوت إنه يسجل الدخول كل كام دقيقة"): HUMAN من غير ما يبعت حاجة
+    if (await page.evaluate(() => !!document.querySelector('iframe[src*="recaptcha" i], .g-recaptcha, iframe[src*="hcaptcha" i], iframe[src*="turnstile" i]')))
+      human(`Helium 10 shows "I'm not a robot" on its login page: tick it and log in by hand in ${SPACE}; the bot sends no login until then`);
     await page.fill('input[name="LoginForm[email]"]', sec.email);
     await page.fill('input[name="LoginForm[password]"]', sec.password);
     await tickRemember();

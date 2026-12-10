@@ -182,6 +182,9 @@ the cards and, when a person must act (Helium, the network, Telegram, database),
 - One browser per Helium login (2026-12-10): a test sign-in of the same sub-user from another browser ended the Mac's
   ego session, and the bot's own logins then met a reCAPTCHA ("I'm not a robot") that only a person can tick in ego
   lite. Test installs use a different sub-user.
+  While Helium's login page shows that reCAPTCHA, `helium-ensure` sends no login at all and answers HUMAN at once
+  (owner, 2026-12-10): before, every role run sent the form again every few minutes and each failed try made Helium more
+  suspicious. The saved profile and "Remember Me" keep the session for days, so a login is rare.
 - Never the Helium 10 MCP (owner, 2026-12-07): Helium is reached only through the bot's browser
   session, its pages and the calls the page itself makes (sv-history.sh).
 - `~/amzhunter/tools/helium-ensure.sh` → `OK account=<account_name> id=<account_id> plan=Diamond` (signs in and
