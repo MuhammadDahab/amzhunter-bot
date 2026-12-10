@@ -169,7 +169,8 @@ the cards and, when a person must act (Helium, the network, Telegram, database),
   `config/browser.json` (`{"args": [...]}`). It runs headless: with a window and the screen asleep Chrome draws no
   frames, so clicks and screenshots hang (seen on the Mac). `tools/browser-window.sh` opens it on screen for a person.
   `AMZ_BROWSER=chromium` forces it on a Mac. Tested 2026-12-10 on the Mac from a fresh profile: Helium login and the
-  Diamond account, the chart API, Cerebro by keyword and by ASIN, Amazon page 1 (ZIP set by itself), web images.
+  Diamond account, the chart API, Cerebro by keyword and by ASIN, Amazon page 1 (ZIP set by itself), web images. Same
+  day on Windows inside WSL2 Ubuntu (26.04), same steps, all passed; `browser-window.sh` drew its window there (WSLg).
 - A screen a tool did not expect (owner, 2026-12-10: some steps need judgment, a script alone gets them wrong): a fresh
   browser or a site change shows a welcome screen, a tour, a promo, a cookie banner, a question. `withHelp()` in
   `common.js` then numbers the visible buttons on a screenshot and a model (`SCREEN`, else `VISION1`, through

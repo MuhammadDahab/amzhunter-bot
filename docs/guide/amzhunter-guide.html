@@ -88,13 +88,34 @@ b{font-weight:700}
 .also{margin-top:28px;display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .also div{background:var(--page);border-radius:18px;padding:16px 20px;font-size:20px}
 .tag{display:inline-block;background:var(--amber-bg);color:#8A4B00;border-radius:999px;padding:2px 12px;font-size:16px;font-weight:700;margin-bottom:10px}
+
+.devices{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.dev{border:2px solid var(--line);border-radius:24px;padding:22px 20px;text-align:center}
+.dev .big{font-size:56px;line-height:1.2}
+.dev b{display:block;font:800 30px/1.3 "Hunt Round","Hunt",sans-serif;margin:6px 0 4px}
+.dev .br{display:inline-block;background:#E8EEF6;border-radius:999px;padding:4px 14px;font-size:19px;font-weight:700;color:#24456E}
+.dev p{margin:10px 0 0;font-size:19px;color:var(--muted)}
+.helpbox{margin-top:26px;display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:center}
+.shot{background:#F3F6FA;border-radius:22px;padding:22px;position:relative}
+.shot .pop{background:#fff;border-radius:16px;box-shadow:0 6px 24px #10203322;padding:20px 18px}
+.shot .pop h4{margin:0 0 4px;font:800 24px/1.3 "Hunt Round","Hunt",sans-serif}
+.shot .pop p{margin:0 0 14px;color:var(--muted);font-size:18px}
+.shot .btn{display:flex;align-items:center;gap:10px;border:2px solid var(--line);border-radius:12px;padding:8px 12px;margin-top:8px;font-size:19px}
+.shot .btn i{font-style:normal;background:#e00000;color:#fff;font:700 18px/1 Arial,sans-serif;padding:5px 9px;border-radius:6px}
+.shot .btn.pick{border-color:var(--go);background:var(--go-bg);font-weight:700}
+.shot .btn.bad{opacity:.55;text-decoration:line-through}
+.steps{list-style:none;margin:0;padding:0}
+.steps li{display:flex;gap:12px;align-items:flex-start;margin-bottom:14px;font-size:21px}
+.steps li span{flex:none;width:38px;height:38px;border-radius:50%;background:var(--amber);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center}
+.acct{margin-top:26px;background:var(--go-bg);color:#14532D;border-radius:20px;padding:18px 22px;font-size:21px}
+.acct b{font-weight:800}
 </style></head><body><main>
 
 <section id="journey">
   <h2>إزاي البوت بيلاقي منتج؟</h2>
   <p class="lead">بيبدأ بآلاف الكلمات، وكل خطوة بتشيل اللي مش نافع. اللي يوصل لآخر القمع بس هو اللي بيوصلك.</p>
   <div class="funnel">
-    <div class="stage" style="width:100%;--bg:#DDE7F3"><div class="ico">🔎</div><div><b>بيجيب الكلمات من Helium 10</b><span>كل كلمات البحث اللي ليها علاقة بالنيش</span></div></div>
+    <div class="stage" style="width:100%;--bg:#DDE7F3"><div class="ico">🔎</div><div><b>بيجيب الكلمات من هيليوم 10</b><span>كل كلمات البحث اللي ليها علاقة بالنيش</span></div></div>
     <p class="drop">بيتشال: أقل من 800 بحث في الشهر أو أكتر من 40,000، والمنافسة العالية</p>
     <div class="stage" style="width:93%;--bg:#D2DFEF"><div class="ico">🧠</div><div><b>الذكاء الاصطناعي بيقرا كل كلمة</b><span>أقل 150 كلمة في المنافسة من كل نيش</span></div></div>
     <p class="drop">بيتشال: الكلام العام، البراندات، الأكل والشرب، وأي حاجة ليها صلاحية</p>
@@ -107,7 +128,7 @@ b{font-weight:700}
     <div class="stage win" style="width:65%"><div class="ico">📩</div><div><b>كارت على تيليجرام</b><span>صورة المنتج والأرقام اللي محتاجها</span></div></div>
   </div>
   <p class="memory">البوت شغال لوحده طول اليوم، وفاكر كل كلمة فحصها، فمفيش كلمة بتتفحص مرتين. ولما نيش يخلص، بيكمّل على نيش جديد لقاه في الكلمات.</p>
-  <p class="foot">القواعد من amzdb.py في الريبو، ديسمبر 2026</p>
+  <p class="foot">القواعد من كود البوت في الريبو، ديسمبر 2026</p>
 </section>
 
 <section id="rules">
@@ -146,8 +167,8 @@ b{font-weight:700}
     </div>
   </div>
   <div class="never"><h3>ممنوع دايمًا:</h3><span>براند أو اسم محمي</span><span>أكل وشرب</span><span>ليه تاريخ صلاحية</span><span>منتج مقيّد</span><span>فئة عامة مش منتج واحد</span><span>كبير أو تقيل على سعره</span><span>سعره فوق 300 دولار</span><span>المجالات اللي انت رافضها</span></div>
-  <p class="cap" style="margin:22px 0 0">ومن Helium كمان: كثافة العناوين أقل من 2، والمنتجات المنافسة أقل من 1,000.</p>
-  <p class="foot">القواعد من amzdb.py في الريبو، ديسمبر 2026</p>
+  <p class="cap" style="margin:22px 0 0">ومن هيليوم كمان: كثافة العناوين أقل من 2، والمنتجات المنافسة أقل من 1,000.</p>
+  <p class="foot">القواعد من كود البوت في الريبو، ديسمبر 2026</p>
 </section>
 
 <section id="telegram">
@@ -204,9 +225,38 @@ b{font-weight:700}
   </div>
   <div class="also">
     <div>🎄 المنتجات الموسمية بتيجي في رسالة لوحدها، بعدد البايعين بس. الموسمي: البحث عليه بيعلى جامد شهر أو شهرين في السنة، وباقي الشهور قريب من الصفر.</div>
-    <div>⚠️ رسالة تانية مش هتوصلك غير لما حاجة تحتاج إيدك، زي تسجيل دخول Helium.</div>
+    <div>⚠️ رسالة تانية مش هتوصلك غير لما حاجة تحتاج إيدك، زي تسجيل دخول هيليوم.</div>
   </div>
-  <p class="foot">شكل الكارت من amzdb.py في الريبو، ديسمبر 2026</p>
+  <p class="foot">شكل الكارت من كود البوت في الريبو، ديسمبر 2026</p>
+</section>
+
+<section id="devices">
+  <h2>على أنهي جهاز؟</h2>
+  <p class="lead">البوت واحد، والمتصفح بس هو اللي بيختلف من جهاز للتاني.</p>
+  <div class="devices">
+    <div class="dev"><div class="big">🍎</div><b>ماك</b><span class="br">متصفح إيجو لايت</span><p>زي ما هو من الأول</p></div>
+    <div class="dev"><div class="big">🪟</div><b>ويندوز</b><span class="br">كروميوم في الخلفية</span><p>جوه أوبونتو على الويندوز نفسه</p></div>
+    <div class="dev"><div class="big">🐧</div><b>لينكس</b><span class="br">كروميوم في الخلفية</span><p>أي جهاز شغال طول اليوم</p></div>
+  </div>
+  <div class="helpbox">
+    <div class="shot">
+      <div class="pop">
+        <h4>أهلًا بيك في الشكل الجديد!</h4>
+        <p>خد جولة سريعة على الجديد.</p>
+        <div class="btn"><i>1</i>ابدأ الجولة</div>
+        <div class="btn pick"><i>2</i>تخطّي دلوقتي ✓</div>
+        <div class="btn bad"><i>3</i>رقّي الخطة</div>
+      </div>
+    </div>
+    <ul class="steps">
+      <li><span>1</span><div>شاشة جديدة ظهرت، والسكريبت مش عارفها.</div></li>
+      <li><span>2</span><div>البوت بيصوّرها ويحط رقم على كل زرار.</div></li>
+      <li><span>3</span><div>الموديل بيختار حاجة واحدة: يدوس، يقفل، يستنى، أو يقول محتاج حد.</div></li>
+      <li><span>4</span><div>عمره ما يشتري أو يرقّي أو يكتب باسورد أو يحل كابتشا.</div></li>
+    </ul>
+  </div>
+  <div class="acct"><b>حساب هيليوم:</b> بتديله إيميل وباسورد الحساب الفرعي بس. هو بيلاقي حساب الدايموند لوحده، وكل مرة بيتأكد إنه لسه عليه.</div>
+  <p class="foot">من كود البوت في الريبو، ديسمبر 2026</p>
 </section>
 
 </main></body></html>
