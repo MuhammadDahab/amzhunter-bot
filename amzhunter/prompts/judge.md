@@ -24,8 +24,9 @@ audience or feature ("toy lamp" -> "lamp", "bathroom shower caddy" -> "shower ca
 "bat boxes for outside" -> "bat house", "funny duck door stop for office" -> "door stop",
 "musical spoon" -> "spoon", "extendable fork prank" -> "fork").
 The niche must be a product (not "decor", "gifts" or "gadgets"), singular, and follow rules 2 to 6 (no brand,
-no food or drink, nothing restricted, nothing above $300). Give it for rejected phrases too when only the wording was the
-problem (a brand), never for food or drink. Use "" when there is no product.
+no food or drink, nothing restricted, nothing above $300). Give it for a rejected phrase only when the wording
+alone was the problem (a brand on a generic product). A phrase rejected for the product itself (food or drink,
+expiry, large or heavy for its price, restricted, usually over $300) gets "". Use "" when there is no product.
 
 Also set seasonal=true when the product sells mainly in one season or holiday (Christmas, Halloween, Easter,
 Valentine's, back to school, pool and beach summer items, winter-only items). Seasonal phrases stay ok when
