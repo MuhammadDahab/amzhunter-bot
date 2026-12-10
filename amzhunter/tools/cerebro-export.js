@@ -16,7 +16,7 @@ await run("cerebro-export", async (page, task, { keyword, out, filters, pages = 
 
   await page.goto(`https://members.helium10.com/cerebro?accountId=${sec.account_id}`, { timeout: 60000 });
   if (new URL(await page.url()).pathname.startsWith("/user/")) fail("Helium 10 is logged out right after helium-ensure");
-  await page.waitForSelector(inp, { timeout: 30000 });
+  await withHelp(page, "Cerebro's keyword search box, nothing over it", () => page.waitForSelector(inp, { timeout: 20000 }));
 
   // السوق لازم Amazon US (العلم جوه زرار السوق جنب خانة البحث)
   const flag = () => page.evaluate(() => document.querySelector("#findKeywordSearch [data-open] img[alt]")?.alt);
@@ -35,17 +35,20 @@ await run("cerebro-export", async (page, task, { keyword, out, filters, pages = 
   await page.waitForFunction(() => !document.querySelector('[data-testid="getkeywords"]')?.disabled, undefined, { timeout: 10000 });
   await page.click('[data-testid="getkeywords"]', { label: "get keywords" });
   // كلمة اتبحثت قبل كده → "You've searched this product before": نعمل بحث جديد (داتا النهارده مش التاريخ)
-  await page.waitForFunction(() => /\/find-by-keyword\//.test(location.pathname) || [...document.querySelectorAll("button")].some((b) => b.innerText.trim() === "Run New Search"), undefined, { timeout: 60000 })
-    .catch(async () => fail("Cerebro did not start the search: " + (oneLine(await visibleMsg()) || oneLine((await bodyText(page)).slice(0, 300)))));
+  await withHelp(page, "Cerebro running the keyword search: its results table, or a 'Run New Search' button", () => page.waitForFunction(() => /\/find-by-keyword\//.test(location.pathname) || [...document.querySelectorAll("button")].some((b) => b.innerText.trim() === "Run New Search"), undefined, { timeout: 60000 })
+    .catch(async () => fail("Cerebro did not start the search: " + (oneLine(await visibleMsg()) || oneLine((await bodyText(page)).slice(0, 300))))));
   if (!/\/find-by-keyword\//.test(await page.url())) await page.click('text="Run New Search"', { label: "run new search" });
   await page.waitForFunction(() => /\/find-by-keyword\//.test(location.pathname) && /Total Keywords\s*[\d,]+/.test(document.body.innerText) && document.querySelector('[data-testid="table-row"]'), undefined, { timeout: 180000 })
     .catch(async () => fail("Cerebro gave no results: " + (oneLine(await visibleMsg()) || oneLine((await bodyText(page)).slice(0, 300)))));
   const total = (await page.evaluate(() => document.body.innerText.match(/Total Keywords\s*([\d,]+)/)[1])).replace(/,/g, "");
 
   // الفلاتر: كل خانة Min/Max بنعلّمها باسم الفلتر اللي فوقها؛ الفلتر اللي مش موجود بيتساب (amzdb.py بيراجع الأرقام)
-  if (await page.evaluate(() => [...document.querySelectorAll("*")].some((e) => e.children.length === 0 && e.textContent.trim() === "Show Filters")))
-    await page.click('text="Show Filters"', { label: "show filters" });
-  await page.waitForSelector('input[placeholder="Min"]', { state: "visible", timeout: 15000 });
+  // بروفايل جديد (2026-12-10، Chromium): اللوحة مش ظاهرة ومفيش "Show Filters" بنفس الشكل؛ الموديل يفتحها أو يقفل اللي فوقها
+  await withHelp(page, "Cerebro's filters panel open, with the Min and Max boxes of the filters (Search Volume, Title Density...) visible", async () => {
+    if (await page.evaluate(() => [...document.querySelectorAll("*")].some((e) => e.children.length === 0 && e.textContent.trim() === "Show Filters")))
+      await page.click('text="Show Filters"', { label: "show filters" });
+    await page.waitForSelector('input[placeholder="Min"]', { state: "visible", timeout: 15000 });
+  });
   const marked = await page.evaluate(() => {
     const out = [];
     for (const i of document.querySelectorAll('input[placeholder="Min"], input[placeholder="Max"]')) {

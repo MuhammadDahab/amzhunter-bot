@@ -17,7 +17,7 @@ await run("cerebro-asin", async (page, task, { asins, out, min_sv = 100, max_row
 
   await page.goto(`https://members.helium10.com/cerebro?accountId=${sec.account_id}`, { timeout: 60000 });
   if (new URL(await page.url()).pathname.startsWith("/user/")) fail("Helium 10 is logged out right after helium-ensure");
-  await page.waitForSelector(inp, { timeout: 30000 }).catch(async () => fail("Cerebro search box did not show: " + (await why())));
+  await withHelp(page, "Cerebro's product (ASIN) search box, nothing over it", () => page.waitForSelector(inp, { timeout: 20000 }).catch(async () => fail("Cerebro search box did not show: " + (await why()))));
 
   // السوق لازم Amazon US (العلم جوه زرار السوق جنب خانة البحث)
   const flag = () => page.evaluate(() => document.querySelector("#findKeywordSearch [data-open] img[alt]")?.alt);
@@ -50,7 +50,9 @@ await run("cerebro-asin", async (page, task, { asins, out, min_sv = 100, max_row
 
   // فلتر Search Volume Min بس (الفلاتر ظاهرة على طول في صفحة الـ ASIN)
   const before = await filtered();
-  await page.fill('[data-testid="searchvolume-min"] input', String(min_sv));
+  // بروفايل جديد (2026-12-10): اللوحة ممكن تبقى مقفولة زي صفحة الكلمة؛ الموديل يفتحها أو يقفل اللي فوقها
+  await withHelp(page, "Cerebro's filters panel open, with the Search Volume Min box visible", () =>
+    page.fill('[data-testid="searchvolume-min"] input', String(min_sv), { timeout: 15000 }));
   await page.click('[data-testid="applyfilters"]', { label: "apply filters" });
   await page.waitForFunction((b) => { const m = document.body.innerText.match(/([\d,]+) Filtered Keywords/); return m && m[1] !== b; }, before, { timeout: 30000 }).catch(() => {});
   await page.waitForTimeout(1500);

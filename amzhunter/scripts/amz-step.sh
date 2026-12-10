@@ -2,9 +2,9 @@
 # amz-step: the hands of the amzhunter bot (Hermes profile amzhunter on the Mac). The owner (2026-12-05) wants the
 # workers side by side, not each waiting for the other, so every role is its own --no-agent cron job (wrapper
 # amz-step-<role>.sh sets AMZ_ROLE) and they share only the database:
-#   cerebro  pulls niche after niche from Cerebro while the backlog is low                               ego space cerebro-export
-#   amazon   search volume averages, then Amazon US for every phrase waiting, 30-60 s apart       ego space amazon-serp
-#   images   fetches the winners' photos, sends the finished niche reports              ego space product-image
+#   cerebro  pulls niche after niche from Cerebro while the backlog is low                               browser space cerebro-export
+#   amazon   search volume averages, then Amazon US for every phrase waiting, 30-60 s apart       browser space amazon-serp
+#   images   fetches the winners' photos, sends the finished niche reports              browser space product-image
 #   judge    new phrases -> GLM-5.3 (OpenCode Go)
 #   hunter   Amazon screenshots -> Sol (ChatGPT), web photos -> DeepSeek Flash, final review -> Sol
 # Other names (owner, 2026-12-06): a would-be winner's seller count also takes the sellers of the other keywords its
@@ -53,12 +53,14 @@ fresh_serp() { [ -n "$(find "$1" -mmin -1440 2>/dev/null)" ] && grep -q '"shots"
 # Optional per-install hooks in config/hooks/ (none ship with the bot): net-check.sh fails when the network is too slow
 # for the browser, net-reset.sh resets it. AMZ_NO_BROWSER_CHECK is for the local test only.
 hook() { [ -x "$A/config/hooks/$1.sh" ] || return 0; "$A/config/hooks/$1.sh"; }
-browser_up() {   # the network fast enough, ego lite running (it is not a login item: open it after a restart or a crash)
+browser_up() {   # the network fast enough, ego lite running on a Mac (not a login item: open it after a restart or a crash);
+  # elsewhere tools/chromium.mjs starts Chromium itself
   if ! hook net-check; then
     hook net-reset
     hook net-check || alert "الشبكة بطيئة جداً، والمتصفح مش هيشتغل كويس" "$(hook net-check 2>&1 | tail -3)"
   fi
-  [ -n "${AMZ_NO_BROWSER_CHECK:-}" ] || pgrep -qf "ego lite.app/Contents/MacOS" || { open -g -a "ego lite"; sleep 20; }
+  [ -n "${AMZ_NO_BROWSER_CHECK:-}" ] || [ "${AMZ_BROWSER:-}" = chromium ] || ! command -v ego-browser >/dev/null ||
+    pgrep -qf "ego lite.app/Contents/MacOS" || { open -g -a "ego lite"; sleep 20; }
 }
 
 log() { printf '%s %s\n' "$(date '+%F %T')" "$*" >> "$A/state/models.log"; }
@@ -96,7 +98,7 @@ ask() {   # $1 = answer file, $2 = model chain, $3 = prompt file, then images. T
     # a spent window waits for its reset (else 15 min); a passing fault (a timeout, a network drop) only 2 min
     [ -n "$r" ] || grep -qiE "429|usage.limit|rate.limit|quota|resets" "$out.err" || r=60
     if grep -qiE "not logged in|/login|oauth token|authentication_error" "$out.err"; then
-      r=3600; notify "حساب Claude ${p#claude-} محتاج تسجيل دخول على الماك (CLAUDE_CONFIG_DIR=~/.claude-${p#claude-} claude)" "$(tail -c 300 "$out.err")"
+      r=3600; notify "حساب Claude ${p#claude-} محتاج تسجيل دخول على جهاز البوت (CLAUDE_CONFIG_DIR=~/.claude-${p#claude-} claude)" "$(tail -c 300 "$out.err")"
     fi
     echo $(( $(date +%s) + ${r:-840} + 60 )) > "$(pause_file "$p" "$m")"
   done <<< "$(tr ';' '\n' <<< "$chain")"
@@ -172,7 +174,7 @@ svfill() {   # owner 2026-12-10: search volume = an average of Helium's chart (a
   f=$(sed -n 's/^OK \([^ ]*\) .*/\1/p' <<< "$out" | tail -1)
   if [ -z "$f" ]; then
     log "$ROLE sv-history: $(tail -c 300 <<< "$out" | tr '\n' ' ')"
-    grep -q '^HUMAN' <<< "$out" && notify "Helium/Cerebro محتاج حد يكمّل على الماك (ego lite، مساحة amzhunter sv-history)" "$out"
+    grep -q '^HUMAN' <<< "$out" && notify "Helium/Cerebro محتاج حد يكمّل في متصفح البوت (amzhunter sv-history)" "$out"
     return 1
   fi
   log "$ROLE $(db sv-apply "$f")"
@@ -369,7 +371,7 @@ cerebro)  # first the reverse-ASIN keywords of every would-be winner (it waits o
   while IFS=$'\t' read -r p asins; do
     [ -n "$p" ] || continue
     out=$("$A/tools/cerebro-asin.sh" "$asins" 2>&1); rc=$?
-    [ $rc -eq 2 ] && alert "Helium/Cerebro محتاج حد يكمّل على الماك (ego lite، مساحة amzhunter cerebro-export)" "$out"
+    [ $rc -eq 2 ] && alert "Helium/Cerebro محتاج حد يكمّل في متصفح البوت (amzhunter cerebro-export)" "$out"
     f="$T/asin-$(slug "$p")"; n=$(cat "$f" 2>/dev/null || echo 0)
     if [ $rc -ne 0 ] && [ "$n" -lt 2 ]; then echo $((n + 1)) > "$f"; continue; fi   # 3 tries, then the titles only
     rm -f "$f"; db asin-import "$p" "$(sed -n 's/^CSV \([^ ]*\) .*/\1/p' <<< "$out" | tail -1)" >/dev/null
@@ -377,7 +379,7 @@ cerebro)  # first the reverse-ASIN keywords of every would-be winner (it waits o
   while IFS= read -r p; do   # a would-be winner of two words: Cerebro on the phrase itself, for its other names (2026-12-08)
     [ -n "$p" ] || continue
     out=$("$A/tools/cerebro-keywords.sh" "$p" 2>&1); rc=$?
-    [ $rc -eq 2 ] && alert "Helium/Cerebro محتاج حد يكمّل على الماك (ego lite، مساحة amzhunter cerebro-export)" "$out"
+    [ $rc -eq 2 ] && alert "Helium/Cerebro محتاج حد يكمّل في متصفح البوت (amzhunter cerebro-export)" "$out"
     f="$T/kw-$(slug "$p")"; n=$(cat "$f" 2>/dev/null || echo 0)
     if [ $rc -ne 0 ] && [ "$n" -lt 2 ]; then echo $((n + 1)) > "$f"; continue; fi   # 3 tries, then without them
     rm -f "$f"; db kw-import "$p" "$(sed -n 's/^CSV \([^ ]*\) .*/\1/p' <<< "$out" | tail -1)" >/dev/null
@@ -388,7 +390,7 @@ cerebro)  # first the reverse-ASIN keywords of every would-be winner (it waits o
       n=$(sed -n 's/^NICHE: //p' <<< "$out" | head -1)
       [ -n "$n" ] && db niche-fail "$n" "$(tail -c 150 <<< "$out" | tr '\n' ' ')" >/dev/null   # back to the queue; failed after 3 tries
       grep -q '^EXIT: 2' <<< "$out" &&
-        alert "Helium/Cerebro محتاج حد يكمّل على الماك (ego lite، مساحة amzhunter cerebro-export)" "$out"
+        alert "Helium/Cerebro محتاج حد يكمّل في متصفح البوت (amzhunter cerebro-export)" "$out"
       break
     fi
     grep -q '^niche=' <<< "$out" || break   # nothing handed out: backlog full, a niche still averaging, or queue empty

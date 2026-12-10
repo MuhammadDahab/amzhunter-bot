@@ -63,7 +63,7 @@ await run("product-image", async (page, task, { phrase, out }) => {
   }
   if (walls.length) {
     await page.goto(walls[0].url, { timeout: 90000, waitUntil: "commit" }).catch(() => {});
-    human(`image search blocked (${tried.join("; ")}): solve the ${walls[0].name} check in the ego lite space "amzhunter product-image", then rerun`);
+    human(`image search blocked (${tried.join("; ")}): solve the ${walls[0].name} check in the bot browser (space "amzhunter product-image"; tools/browser-window.sh off the Mac), then rerun`);
   }
   fail(`no product images found (${tried.join("; ")})`);
 });

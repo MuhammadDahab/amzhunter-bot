@@ -9,7 +9,7 @@ await run("helium-ensure", async (page, task) => {
   let ID = sec.account_id, HOME = `${H}/dashboard?accountId=${ID}`;
   const path = async () => new URL(await page.url()).pathname;
   const urlAccount = async () => new URL(await page.url()).searchParams.get("accountId");
-  const SPACE = 'the ego lite space "amzhunter helium-ensure"';
+  const SPACE = 'the bot browser (space "amzhunter helium-ensure": ego lite on a Mac, elsewhere: tools/browser-window.sh opens it)';
   const tickRemember = () => page.evaluate(() => { const c = document.querySelector("input[type=checkbox]"); if (c && !c.checked) c.click(); });
 
   // آخر إيميل Helium (كود / رابط موافقة) بعد after، من webhook اختياري (.secrets/n8n.json)؛ من غيره = HUMAN — كل 10 ثواني لحد 4 دقايق
@@ -78,12 +78,13 @@ await run("helium-ensure", async (page, task) => {
   if ((await path()).startsWith("/user/"))
     human(`Helium 10 stopped on ${await path()} ("${oneLine(await page.title())}"): finish that step by hand in ${SPACE}, then rerun`);
 
-  const menu = async () => {   // قايمة اليوزر (data-testid ثابتة)
-    await page.waitForSelector('[data-testid="header-user-btn"]', { timeout: 30000 });
+  // قايمة اليوزر (data-testid ثابتة)؛ شباك ترحيب أو جولة أو إعلان فوقها (لوجين أول مرة من متصفح جديد): الموديل يشيله
+  const menu = () => withHelp(page, "the Helium 10 members page with the user (account) menu button in the top header, nothing over it", async () => {
+    await page.waitForSelector('[data-testid="header-user-btn"]', { timeout: 20000 });
     if (!(await page.evaluate(() => !!document.querySelector('[data-testid="header-user-dropdown"]'))))
       await page.click('[data-testid="header-user-btn"]', { label: "open Helium account menu" });
     await page.waitForSelector('[data-testid="header-user-switch-accounts-btn"]', { timeout: 15000 });
-  };
+  });
 
   // أول مرة: كل الحسابات في Switch Accounts، واللي خطته WANT هو حساب البوت (لازم يبقى واحد بس)
   if (!ID) {

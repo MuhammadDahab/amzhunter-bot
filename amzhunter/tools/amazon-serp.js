@@ -16,7 +16,7 @@ await run("amazon-serp", async (page, task, { phrase, out }) => {
     for (let type, n = 0; (type = await amazonCheckPage(page)); n++) {
       bot++;
       if (!(typeof onAmazonCheck === "function" && (await onAmazonCheck(page, type, n, go))))
-        human(`Amazon shows a check page (${type}): continue it by hand in the ego lite space "amzhunter amazon-serp", then rerun png=${await saveCheckShot(page)}`);
+        human(`Amazon shows a check page (${type}): continue it by hand in the bot browser (space "amzhunter amazon-serp"; tools/browser-window.sh off the Mac), then rerun png=${await saveCheckShot(page)}`);
     }
     // بانر "روح لأمازون بلدك" / toaster التوصيل
     await page.evaluate(() => {
@@ -31,8 +31,12 @@ await run("amazon-serp", async (page, task, { phrase, out }) => {
   // الـ ZIP ممكن يتمسح (كوكيز جديدة)، فبنعيد ضبطه لحد مرتين
   for (let i = 0; !isUS(deliver = await deliverTo()); i++) {
     if (i === 2) fail(`deliver-to is still "${deliver}" after setting ZIP 10001`);
-    await page.click("#nav-global-location-popover-link", { label: "open deliver-to popover" });
-    await page.waitForSelector("#GLUXZipUpdateInput", { state: "visible", timeout: 15000 });
+    // متصفح جديد: شباك كوكيز أو "روح لأمازون بلدك" أو إعلان ممكن يغطي اللينك؛ الموديل يشيله
+    await withHelp(page, "the Amazon 'Deliver to' location box open, with its ZIP code input", async () => {
+      if (!(await page.evaluate(() => !!document.querySelector("#GLUXZipUpdateInput")?.offsetParent)))
+        await page.click("#nav-global-location-popover-link", { label: "open deliver-to popover", timeout: 15000 });
+      await page.waitForSelector("#GLUXZipUpdateInput", { state: "visible", timeout: 15000 });
+    });
     await page.fill("#GLUXZipUpdateInput", "10001");
     await page.click("#GLUXZipUpdate input", { label: "apply ZIP 10001" });
     await page.waitForSelector("#GLUXConfirmClose", { state: "visible", timeout: 8000 })
@@ -42,8 +46,8 @@ await run("amazon-serp", async (page, task, { phrase, out }) => {
     await load(searchUrl);
   }
 
-  await page.waitForSelector('[data-component-type="s-search-result"]', { timeout: 30000 })
-    .catch(async () => fail("no search results: " + oneLine((await bodyText(page)).slice(0, 200))));
+  await withHelp(page, "the Amazon search results list for the phrase", () => page.waitForSelector('[data-component-type="s-search-result"]', { timeout: 30000 })
+    .catch(async () => fail("no search results: " + oneLine((await bodyText(page)).slice(0, 200)))));
   await setView(page);
   await page.waitForTimeout(800);
 

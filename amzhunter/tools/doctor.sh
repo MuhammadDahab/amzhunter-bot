@@ -9,13 +9,18 @@ no() { echo "FAIL  $*"; bad=1; }
 val() { grep -s "^$2=" "$1" | tail -1 | cut -d= -f2- | tr -d "\"'"; }
 
 # 1. programs
-for c in hermes jq curl ego-browser; do command -v $c >/dev/null && ok "$c" || no "$c is not installed (INSTALL.md, step 2)"; done
-/usr/bin/python3 -c 1 2>/dev/null && ok "python3" || no "/usr/bin/python3 missing: xcode-select --install"
+for c in hermes jq curl; do command -v $c >/dev/null && ok "$c" || no "$c is not installed (INSTALL.md, step 2)"; done
+python3 -c 1 2>/dev/null && ok "python3" || no "python3 missing (INSTALL.md, step 2)"
+if command -v ego-browser >/dev/null; then ok "browser: ego lite"   # the Mac; any other machine: Chromium through Playwright
+else
+  r=$(cd "$A" && node -e 'const p = require("playwright").chromium.executablePath(); require("fs").accessSync(p); console.log(p)' 2>&1) &&
+    ok "browser: Chromium ($r)" || no "browser: no ego lite and no Chromium: cd ~/amzhunter && npm install playwright && npx playwright install --with-deps chromium"
+fi
 
 # 2. the files install.sh and the setup write
 [ -f "$A/amzdb.py" ] && [ -f "$P/scripts/amz-step.sh" ] && ok "bot files" || no "bot files missing: bash install.sh"
 [ -f "$A/config/models.env" ] && ok "config/models.env" || no "config/models.env missing: python3 $A/tools/models-setup.py <providers>"
-[ "$(stat -f %Lp "$A/.secrets/helium.json" 2>/dev/null)" = 600 ] && ! grep -q you@example.com "$A/.secrets/helium.json" &&
+[ "$(stat -f %Lp "$A/.secrets/helium.json" 2>/dev/null || stat -c %a "$A/.secrets/helium.json" 2>/dev/null)" = 600 ] && ! grep -q you@example.com "$A/.secrets/helium.json" &&
   ok ".secrets/helium.json" || no ".secrets/helium.json: fill it from setup/helium.json.example, then chmod 600"
 
 # 3. this install's own extra checks (config/hooks/doctor.sh prints OK/FAIL lines the same way), if it has any
@@ -51,8 +56,8 @@ hermes -p amzhunter gateway status 2>&1 | grep -qi running && ok "Hermes gateway
   no "Hermes gateway stopped: hermes -p amzhunter gateway install"
 
 # 8. the bot's own tests (stub models and tools: they never touch the real database)
-(cd "$A" && bash test_amzdb.sh >/dev/null 2>&1 && bash test_step.sh >/dev/null 2>&1) && ok "tests" ||
-  no "tests failed: cd ~/amzhunter && bash test_amzdb.sh && bash test_step.sh"
+(cd "$A" && bash test_amzdb.sh >/dev/null 2>&1 && bash test_step.sh >/dev/null 2>&1 && bash test_chromium.sh >/dev/null 2>&1) && ok "tests" ||
+  no "tests failed: cd ~/amzhunter && bash test_amzdb.sh && bash test_step.sh && bash test_chromium.sh"
 
 [ $bad = 0 ] && echo "ALL OK" || echo "SOME CHECKS FAILED"
 exit $bad

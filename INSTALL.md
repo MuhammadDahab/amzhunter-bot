@@ -1,6 +1,7 @@
 # Installing amzhunter (runbook for the installing agent)
 
-You are an agent (Claude Code, Codex or similar) running in a Terminal on the customer's Mac. Install the bot,
+You are an agent (Claude Code, Codex or similar) running in a Terminal on the customer's computer: a Mac, a Windows PC
+(everything runs inside WSL2 Ubuntu) or a Linux desktop. Install the bot,
 configure it, and **prove it works with `tools/doctor.sh`** before you say it is done.
 
 Talk to the customer in their own language; for an Arabic speaker, use Egyptian Arabic. Keep commands in English.
@@ -12,15 +13,18 @@ Talk to the customer in their own language; for an Arabic speaker, use Egyptian 
   - The files: `~/amzhunter/.secrets/`, `~/.hermes/.env` and `~/.hermes/profiles/amzhunter/.env`.
 - **The customer must do these steps themselves.** Tell them exactly what to click or run, then wait for them:
   - browser logins (ChatGPT, Claude);
-  - installing the macOS profile in System Settings;
-  - the ego lite onboarding window;
+  - installing the macOS profile in System Settings (Mac);
+  - the ego lite onboarding window (Mac);
+  - installing WSL2 and restarting Windows (Windows);
   - creating a Telegram bot.
-- **Helium 10:** never use any Helium 10 MCP or API key. The bot reaches Helium 10 only through the ego lite browser session.
+- **Helium 10:** never use any Helium 10 MCP or API key. The bot reaches Helium 10 only through its own browser session
+  (ego lite on a Mac, Chromium through Playwright on Windows and Linux).
 - **Run the checks in the Mac's own Terminal.** Over SSH, the macOS Keychain is locked, so Claude reports "Not logged in" even when it is logged in.
 
 ## 1. Ask the customer first (all in one message)
 
-1. **Mac:** an Apple Silicon Mac that stays on and awake all day? It must be a Mac.
+1. **Computer:** which one will run the bot: an Apple Silicon Mac, a Windows 10/11 PC, or a Linux desktop? It must stay
+   on and awake all day.
 2. **Models:** which of these do they have? At least one is needed.
    - **ChatGPT Plus/Pro** → provider `openai-codex`.
    - **Claude Pro/Max** → provider `claude-<name>`, for example `claude-bot`.
@@ -68,16 +72,42 @@ If the customer wants the search volume range or Title Density changed, also cha
 
 Check each program, and install only what is missing.
 
+**Mac:**
+
 ```bash
 xcode-select -p || xcode-select --install          # gives /usr/bin/python3
 command -v brew || /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
 brew install jq git
 ```
 
-- **Hermes Agent:** install it with the steps in https://github.com/NousResearch/hermes-agent, then check that `hermes --version` runs.
 - **ego lite and its CLI `ego-browser`:** the customer installs the ego lite app.
   - `ego-browser nodejs` must run from the Terminal.
   - Ask the customer to open ego lite once and finish its first-run onboarding window.
+
+**Windows:** the bot runs inside WSL2 Ubuntu; every command after this block runs in the Ubuntu terminal.
+
+```powershell
+wsl --install -d Ubuntu                            # PowerShell as administrator; the customer restarts and picks a user
+```
+
+- WSL stops when no window is open. Ask the customer to add a Task Scheduler task "At log on" that runs
+  `wsl.exe -d Ubuntu --exec sleep infinity` (hidden), and to set Windows sleep to "Never".
+- The bot's Chromium runs without a window. When a person must finish a step by hand (a Helium login code),
+  `~/amzhunter/tools/browser-window.sh` opens it on the Windows desktop (WSLg).
+
+**Windows (inside Ubuntu) and Linux:**
+
+```bash
+sudo apt-get update && sudo apt-get install -y jq git curl file python3 nodejs npm   # Node 18 or newer
+sudo loginctl enable-linger "$USER"                # the Hermes gateway keeps running without a login
+```
+
+- The bot's browser is Chromium through Playwright (`tools/chromium.mjs`), installed after step 3:
+  `cd ~/amzhunter && npm install playwright && npx playwright install --with-deps chromium`.
+
+**Every computer:**
+
+- **Hermes Agent:** install it with the steps in https://github.com/NousResearch/hermes-agent, then check that `hermes --version` runs.
 
 ## 3. The bot
 
@@ -102,7 +132,9 @@ cd ~/amzhunter-bot && bash install.sh
 3. If it prints `0 Helium accounts on the Diamond plan` (or 2 or more), it lists every account id with its plan. Ask the
    customer which one is the bot's, write its id into `account_id`, and run it again.
 4. Every later run checks that the account is still on that plan, and stops with a message if it is not.
-5. If it prints `HUMAN: ...` about an email code, ask the customer to finish the login in ego lite (the space is named `amzhunter helium-ensure`), then run it again.
+5. If it prints `HUMAN: ...` about an email code, ask the customer to finish the login in the bot's browser (ego lite
+   space `amzhunter helium-ensure` on a Mac; elsewhere `~/amzhunter/tools/browser-window.sh` opens it on screen), then run
+   it again.
 
 **Optional email-code webhook:** copy `setup/n8n.json.example` to `~/amzhunter/.secrets/n8n.json` and fill it in.
 

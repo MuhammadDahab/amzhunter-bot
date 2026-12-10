@@ -1,5 +1,5 @@
 #!/bin/bash
-# _run.sh <tool> '<args json>' : شغّل common.js + <tool>.js جوه ego-browser، واطبع سطر النتيجة بس، وحوّله لـ exit code
+# _run.sh <tool> '<args json>' : شغّل common.js + <tool>.js جوه ego-browser (أو Chromium)، واطبع سطر النتيجة بس، وحوّله لـ exit code
 # 0 = OK/CSV/SERP/IMAGES ، 2 = HUMAN ، 1 = ERROR
 export PATH=$HOME/.local/bin:/opt/homebrew/bin:$PATH
 A=$HOME/amzhunter; T=$A/tools; S=$A/state; tool=$1
@@ -15,7 +15,12 @@ printf '%s' "$2" > "$S/args-$tool.json"
 log=$S/last-$tool.log
 # config/hooks/browser.js (اختياري، لكل تسطيبة لوحدها) بيتحط بعد common.js؛ والأداة ممكن تكون في config/hooks كمان
 H=$A/config/hooks; js=$T/$tool.js; [ -f "$js" ] || js=$H/$tool.js; hk=$H/browser.js; [ -f "$hk" ] || hk=/dev/null
-cat "$T/common.js" "$hk" "$js" | ego-browser nodejs >"$log" 2>&1
+# ego lite على الماك؛ أي جهاز تاني (أو AMZ_BROWSER=chromium): Chromium عن طريق Playwright (chromium.mjs)
+if [ "${AMZ_BROWSER:-}" != chromium ] && command -v ego-browser >/dev/null; then
+  cat "$T/common.js" "$hk" "$js" | ego-browser nodejs >"$log" 2>&1
+else
+  cat "$T/common.js" "$hk" "$js" | node "$T/chromium.mjs" >"$log" 2>&1
+fi
 
 line=$(grep -E '^(OK( |$)|CSV |SERP |IMAGES |HUMAN: |ERROR: )' "$log" | tail -1)
 if [ -z "$line" ]; then

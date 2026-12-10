@@ -163,8 +163,22 @@ the cards and, when a person must act (Helium, the network, Telegram, database),
 
 ## Tools
 
-- Browser: ego lite through `ego-browser` (skill `ego-browser`). Use no other browser.
-- Never the Helium 10 MCP (owner, 2026-12-07): Helium is reached only through the ego lite
+- Browser: ego lite through `ego-browser` (skill `ego-browser`) on a Mac. On Windows (WSL2) and Linux, `_run.sh` runs the
+  same tools in Chromium through Playwright (`tools/chromium.mjs`, 2026-12-10): one Chromium with a fixed profile
+  (`~/amzhunter/browser/profile`, it keeps the Helium login), one tab per tool, extra launch flags from
+  `config/browser.json` (`{"args": [...]}`). It runs headless: with a window and the screen asleep Chrome draws no
+  frames, so clicks and screenshots hang (seen on the Mac). `tools/browser-window.sh` opens it on screen for a person.
+  `AMZ_BROWSER=chromium` forces it on a Mac. Tested 2026-12-10 on the Mac from a fresh profile: Helium login and the
+  Diamond account, the chart API, Cerebro by keyword and by ASIN, Amazon page 1 (ZIP set by itself), web images.
+- A screen a tool did not expect (owner, 2026-12-10: some steps need judgment, a script alone gets them wrong): a fresh
+  browser or a site change shows a welcome screen, a tour, a promo, a cookie banner, a question. `withHelp()` in
+  `common.js` then numbers the visible buttons on a screenshot and a model (`SCREEN`, else `VISION1`, through
+  `tools/screen-ask.sh`, prompt `prompts/unstick.md`) picks one action: click a number, Escape, wait, done, or human
+  (a login, a code, any captcha or robot check, anything that buys or changes the account). It never types into a field.
+  Up to 3 actions, then the script's own error stands. Used for Helium's account menu, Cerebro's search box, search
+  start and filters panel (a fresh profile showed it collapsed: the model clicked "Show Filters"), Amazon's Deliver-to
+  box and results. No screenshot = no model call (a model reading only the text guessed the same link 3 times). Every action is logged in `state/unstick.log`.
+- Never the Helium 10 MCP (owner, 2026-12-07): Helium is reached only through the bot's browser
   session, its pages and the calls the page itself makes (sv-history.sh).
 - `~/amzhunter/tools/helium-ensure.sh` → `OK account=<account_name> id=<account_id> plan=Diamond` (signs in and
   switches to the account in `.secrets/helium.json` when needed)

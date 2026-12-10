@@ -79,18 +79,18 @@ async function run(tool, body, space = tool) {
 // نص الصفحة الظاهر (للبحث عن رسائل كابتشا / limit)
 const bodyText = (page) => page.evaluate(() => document.body?.innerText ?? "");
 
-// شارات الأرقام للموديل: مربع أحمر برقم أبيض فوق شمال كل عنصر مُعلَّم بـ data-amz-badge="<نص>"
-const drawBadges = (page) => page.evaluate(() => {
+// شارات الأرقام للموديل: مربع أحمر برقم أبيض فوق شمال كل عنصر مُعلَّم بـ data-amz-badge="<نص>" (أو attr تاني)
+const drawBadges = (page, attr = "data-amz-badge") => page.evaluate((attr) => {
   document.querySelectorAll(".amz-badge").forEach((b) => b.remove());
-  for (const el of document.querySelectorAll("[data-amz-badge]")) {
+  for (const el of document.querySelectorAll(`[${attr}]`)) {
     if (getComputedStyle(el).position === "static") el.style.position = "relative";
     const b = document.createElement("div");
     b.className = "amz-badge";
-    b.textContent = el.dataset.amzBadge;
+    b.textContent = el.getAttribute(attr);
     b.style.cssText = "position:absolute;top:4px;left:4px;z-index:2147483647;background:#e00000;color:#fff;font:bold 28px/1.1 Arial,Helvetica,sans-serif;padding:3px 10px;border-radius:6px;box-shadow:0 0 0 2px #fff;pointer-events:none;white-space:nowrap";
     el.appendChild(b);
   }
-});
+}, attr);
 
 // viewport ثابت 1280 عشان 4-5 كروت في الصف تبقى مقروءة (بيتشال في shootBadged)
 const VIEW = { width: 1280, height: 2000 }; // 3 صفوف كروت أمازون في اللقطة → 60 كارت في 6 لقطات
@@ -146,4 +146,53 @@ async function saveCheckShot(page) {
   await page.evaluate(() => window.scrollTo(0, 0)).catch(() => {});
   await page.screenshot({ path: CHECK_PNG });
   return CHECK_PNG;
+}
+
+// ── شاشة السكريبت مش متوقعها (الأونر 2026-12-10: "بعض الخطوات لازم يبقا فيها عقل وماينفعش تبقا اسكريبت فقط") ──
+// متصفح جديد أو Helium/أمازون غيّروا حاجة: شباك ترحيب، جولة، إعلان، كوكيز، سؤال. السكريبت مايقدرش يخمّن، فالأزرار
+// الظاهرة بتاخد أرقام على سكرينشوت، وموديل (SCREEN وإلا VISION1 في config/models.env، tools/screen-ask.sh) بيختار خطوة
+// واحدة: يدوس رقم، أو Escape، أو يستنى، أو "تم"، أو "محتاج حد" (HUMAN). الموديل مابيكتبش في أي خانة (لا باسوورد ولا
+// كود) ومابيحلّش كابتشا. true = عمل حاجة، فالخطوة تتجرّب تاني (اتجرّب 2026-12-10: Skip في شباك ترحيب، HUMAN في لوجين).
+async function unstick(page, goal) {
+  const { execFile } = await import("node:child_process");
+  const png = `${ROOT}/state/unstick.png`, prompt = `${ROOT}/state/unstick.prompt`;
+  const items = await page.evaluate(() => {
+    document.querySelectorAll("[data-amz-n]").forEach((e) => e.removeAttribute("data-amz-n"));
+    const out = [];
+    for (const el of document.querySelectorAll('button, a[href], [role=button], [role=link], [role=tab], [role=menuitem], [role=checkbox], input[type=submit], input[type=button], [aria-label*="close" i]')) {
+      const r = el.getBoundingClientRect();
+      if (out.length >= 60 || !r.width || !r.height || r.bottom < 0 || r.top > innerHeight || getComputedStyle(el).visibility === "hidden") continue;
+      el.setAttribute("data-amz-n", String(out.length + 1));
+      out.push((el.innerText || el.value || el.getAttribute("aria-label") || el.title || "").trim().replace(/\s+/g, " ").slice(0, 60));
+    }
+    return out;
+  }).catch(() => []);
+  await drawBadges(page, "data-amz-n").catch(() => {});
+  await fs.rm(png, { force: true });
+  const shot = await page.screenshot({ path: png }).then(() => true, () => false);
+  await page.evaluate(() => document.querySelectorAll(".amz-badge").forEach((b) => b.remove())).catch(() => {});
+  if (!shot) return false;   // من غير صورة الموديل بيخمّن من النص بس (2026-12-10: داس نفس اللينك 3 مرات)
+  await fs.writeFile(prompt, (await fs.readFile(`${ROOT}/prompts/unstick.md`, "utf8")) +
+    `\nGOAL: ${goal}\nURL: ${await page.url()}\nELEMENTS:\n` + items.map((t, k) => `${k + 1} ${t || "(no text)"}`).join("\n") + "\n");
+  const reply = await new Promise((ok) => execFile(`${ROOT}/tools/screen-ask.sh`, [prompt, png], { timeout: 600000 },
+    (e, out) => ok(e ? "" : out)));
+  let a;
+  try { a = JSON.parse(reply.slice(reply.indexOf("{"), reply.lastIndexOf("}") + 1)); } catch { return false; }   // مفيش موديل: غلط السكريبت يفضل
+  await fs.appendFile(`${ROOT}/state/unstick.log`, `${new Date().toISOString()} ${goal} | ${oneLine(a.what)} -> ${a.action}${a.n ? " " + a.n + " " + items[a.n - 1] : ""}\n`);
+  if (a.action === "human") human(`${oneLine(a.why || a.what)} (${goal}): finish it by hand in the bot browser (tools/browser-window.sh off the Mac), then rerun png=${png}`);
+  if (a.action === "click" && items[a.n - 1] !== undefined) await page.click(`[data-amz-n="${a.n}"]`, { label: "unstick: " + items[a.n - 1] }).catch(() => {});
+  else if (a.action === "close") await page.press("body", "Escape").catch(() => {});
+  else if (a.action === "wait") await page.waitForTimeout(5000);
+  else return false;   // done (الصفحة شكلها تمام والسكريبت هو اللي مش لاقي) أو رد مش مفهوم
+  await page.waitForTimeout(2000);
+  return true;
+}
+
+// step()، ولو فشلت: الموديل يشيل اللي قدامها ويتجرّب تاني (لحد 3 مرات)؛ HUMAN بيعدّي زي ما هو
+async function withHelp(page, goal, step, times = 3) {
+  for (let i = 0; ; i++) {
+    try { return await step(); } catch (e) {
+      if ((e instanceof Done && e.message.startsWith("HUMAN")) || i >= times || !(await unstick(page, goal))) throw e;
+    }
+  }
 }

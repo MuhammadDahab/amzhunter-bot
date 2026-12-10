@@ -10,7 +10,7 @@ tmp=$(mktemp /tmp/fetch-image.XXXXXX); trap 'rm -f "$tmp"' EXIT
 UA='Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
 err=$(curl -sS -L --fail ${AMZ_CURL_OPTS:-} -A "$UA" -H 'Accept: image/avif,image/webp,image/apng,image/*,*/*;q=0.8' \
   --max-time 30 --max-filesize 10485760 -o "$tmp" "$url" 2>&1) || { echo "ERROR: download failed: ${err:0:200}"; exit 1; }
-[ "$(stat -f%z "$tmp")" -le 10485760 ] || { echo 'ERROR: image is bigger than 10 MB'; exit 1; }
+[ "$(wc -c < "$tmp")" -le 10485760 ] || { echo 'ERROR: image is bigger than 10 MB'; exit 1; }
 mime=$(file -b --mime-type "$tmp")
 # file 5.41 مابيعرفش avif ساعات: نبص على الـ magic bytes (ftypavif / ftypavis)
 [ "$mime" = image/avif ] || head -c 12 "$tmp" | grep -qa 'ftypavi[fs]' && mime=image/avif
