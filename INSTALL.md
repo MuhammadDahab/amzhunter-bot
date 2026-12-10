@@ -28,9 +28,10 @@ Talk to the customer in their own language; for an Arabic speaker, use Egyptian 
 
    With one provider, the bot runs every step on it and uses its cheaper model for the busy steps. With more than one, it splits the work, and one running out never stops the bot.
 3. **Helium 10:**
-   - the email and password of the account the bot will use (an account just for the bot is best);
-   - which account to use, if the login has several;
-   - the plan must include Cerebro.
+   - the email and password of a sub-user of the customer's main Helium 10 account, made for the bot. Asking for
+     them is fine: the main account can remove that sub-user at any time.
+   - The sub-user must have access to the account on the **Diamond** plan. Its login usually opens a Free account
+     of its own; the bot switches to the Diamond one by itself.
 4. **Telegram:** a bot token from @BotFather (`/newbot`), and a group with that bot added as a member. Ask the customer to send any message in the group after adding the bot.
 5. **Helium email codes (optional):** if Helium sends a code by email at login, can the customer give a webhook that reads that mailbox (URL, header, key)?
    - Without one, a person finishes those rare logins by hand in ego lite.
@@ -94,10 +95,13 @@ cd ~/amzhunter-bot && bash install.sh
 
 **Helium 10:**
 
-1. Put `email` and `password` into `~/amzhunter/.secrets/helium.json`. Leave `account_name` and `account_id` empty.
-2. Run `~/amzhunter/tools/helium-ensure.sh`. It signs in, then fails with `active Helium account is "<name>" id=<id>`.
-3. If that is the account the customer wants, write that name and id into the file. If not, ask the customer to open Helium 10 in ego lite on the right account (Switch Accounts) and copy the `accountId=` number from the address bar.
-4. Run `helium-ensure.sh` again. It must print `OK account=<name> id=<id>`.
+1. Put `email` and `password` into `~/amzhunter/.secrets/helium.json`. Leave `account_name` and `account_id` empty, and
+   `plan` as `Diamond`.
+2. Run `~/amzhunter/tools/helium-ensure.sh`. It signs in, finds the account on the Diamond plan in Switch Accounts,
+   saves its name and id into the file and prints `OK account=<name> id=<id> plan=Diamond`.
+3. If it prints `0 Helium accounts on the Diamond plan` (or 2 or more), it lists every account id with its plan. Ask the
+   customer which one is the bot's, write its id into `account_id`, and run it again.
+4. Every later run checks that the account is still on that plan, and stops with a message if it is not.
 5. If it prints `HUMAN: ...` about an email code, ask the customer to finish the login in ego lite (the space is named `amzhunter helium-ensure`), then run it again.
 
 **Optional email-code webhook:** copy `setup/n8n.json.example` to `~/amzhunter/.secrets/n8n.json` and fill it in.

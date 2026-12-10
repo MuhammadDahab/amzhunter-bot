@@ -166,7 +166,7 @@ the cards and, when a person must act (Helium, the network, Telegram, database),
 - Browser: ego lite through `ego-browser` (skill `ego-browser`). Use no other browser.
 - Never the Helium 10 MCP (owner, 2026-12-07): Helium is reached only through the ego lite
   session, its pages and the calls the page itself makes (sv-history.sh).
-- `~/amzhunter/tools/helium-ensure.sh` → `OK account=<account_name> id=<account_id>` (signs in and
+- `~/amzhunter/tools/helium-ensure.sh` → `OK account=<account_name> id=<account_id> plan=Diamond` (signs in and
   switches to the account in `.secrets/helium.json` when needed)
 - `~/amzhunter/tools/cerebro-export.sh "<niche>"` → `TOTAL <n>` + `CSV <path> rows=<n>` (reads the filtered table from the page; never use Cerebro's Export)
 - `~/amzhunter/tools/sv-history.sh "<phrase>" ["<phrase>" ...]` → `OK <json> n=<k>`: `{phrase: [{month:"YYYY-MM", sv:N}]}`, the

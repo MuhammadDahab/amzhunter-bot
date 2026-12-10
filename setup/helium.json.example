@@ -2,5 +2,6 @@
   "email": "you@example.com",
   "password": "your-helium10-password",
   "account_name": "",
-  "account_id": ""
+  "account_id": "",
+  "plan": "Diamond"
 }

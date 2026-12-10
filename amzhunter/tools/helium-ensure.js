@@ -1,9 +1,12 @@
 // helium-ensure.js — مسجّل دخول على Helium 10 وعلى الحساب المطلوب (account_name / account_id من .secrets/helium.json)
 // الحساب في Helium بيتحدد من ?accountId= في الـ URL (قايمة Switch Accounts نفسها لينكات dashboard?accountId=)
+// الأونر (2026-12-10): اللوجين فرعي وبيفتح على حساب Free؛ حساب البوت هو التاني اللي خطته Diamond (plan في الملف).
+// أول مرة (account_id فاضي) البوت بيدوّر عليه في Switch Accounts ويحفظه؛ وكل مرة بيتأكد إن خطته لسه Diamond.
 await run("helium-ensure", async (page, task) => {
-  const sec = JSON.parse(await fs.readFile(`${ROOT}/.secrets/helium.json`, "utf8"));
-  const H = "https://members.helium10.com";
-  const ID = sec.account_id, HOME = `${H}/dashboard?accountId=${ID}`;
+  const SECRETS = `${ROOT}/.secrets/helium.json`;
+  const sec = JSON.parse(await fs.readFile(SECRETS, "utf8"));
+  const H = "https://members.helium10.com", WANT = sec.plan || "Diamond";
+  let ID = sec.account_id, HOME = `${H}/dashboard?accountId=${ID}`;
   const path = async () => new URL(await page.url()).pathname;
   const urlAccount = async () => new URL(await page.url()).searchParams.get("accountId");
   const SPACE = 'the ego lite space "amzhunter helium-ensure"';
@@ -30,11 +33,11 @@ await run("helium-ensure", async (page, task) => {
   }
 
   // المسار السريع: الصفحة المحفوظة على نفس الحساب والـ API بيرد → مفيش تنقّل
-  const plan = async () => {
-    const r = await page.fetch(`/api/v1/customers/subscription/current-data?accountId=${ID}`, { timeout: 15000 }).catch(() => null);
+  const plan = async (id = ID) => {
+    const r = await page.fetch(`/api/v1/customers/subscription/current-data?accountId=${id}`, { timeout: 15000 }).catch(() => null);
     try { return JSON.parse(r.body).data.plan.title; } catch { return null; }
   };
-  const fast = (await page.url()).startsWith(H) && (await urlAccount()) === ID && (await plan());
+  const fast = ID && (await page.url()).startsWith(H) && (await urlAccount()) === ID && (await plan()) === WANT;
   if (!fast) await page.goto(HOME, { timeout: 60000 });
 
   // تسجيل الدخول
@@ -75,17 +78,40 @@ await run("helium-ensure", async (page, task) => {
   if ((await path()).startsWith("/user/"))
     human(`Helium 10 stopped on ${await path()} ("${oneLine(await page.title())}"): finish that step by hand in ${SPACE}, then rerun`);
 
+  const menu = async () => {   // قايمة اليوزر (data-testid ثابتة)
+    await page.waitForSelector('[data-testid="header-user-btn"]', { timeout: 30000 });
+    if (!(await page.evaluate(() => !!document.querySelector('[data-testid="header-user-dropdown"]'))))
+      await page.click('[data-testid="header-user-btn"]', { label: "open Helium account menu" });
+    await page.waitForSelector('[data-testid="header-user-switch-accounts-btn"]', { timeout: 15000 });
+  };
+
+  // أول مرة: كل الحسابات في Switch Accounts، واللي خطته WANT هو حساب البوت (لازم يبقى واحد بس)
+  if (!ID) {
+    await menu();
+    await page.click('[data-testid="header-user-switch-accounts-btn"]', { label: "list Helium accounts" });
+    await page.waitForTimeout(3000);
+    const ids = await page.evaluate(() => [...new Set([...document.querySelectorAll('a[href*="accountId="]')]
+      .map((a) => new URL(a.href).searchParams.get("accountId")).filter(Boolean))]);
+    const plans = [];
+    for (const id of ids) plans.push(`${id}=${await plan(id)}`);
+    const on = ids.filter((id, i) => plans[i].endsWith("=" + WANT));
+    if (on.length !== 1) fail(`${on.length} Helium accounts on the ${WANT} plan (${plans.join(", ") || "none listed"}): put the right account_id in ${SECRETS}`);
+    ID = on[0]; HOME = `${H}/dashboard?accountId=${ID}`;
+  }
+
   // تبديل الحساب = فتح الـ dashboard بالـ accountId المطلوب (بعد اللوجين بيرجع على FreeAcc)
   if ((await urlAccount()) !== ID) await page.goto(HOME, { timeout: 60000 });
 
-  // التأكد: اسم الحساب في قايمة اليوزر (data-testid ثابتة) + accountId في الـ URL
-  await page.waitForSelector('[data-testid="header-user-btn"]', { timeout: 30000 });
-  if (!(await page.evaluate(() => !!document.querySelector('[data-testid="header-user-dropdown"]'))))
-    await page.click('[data-testid="header-user-btn"]', { label: "open Helium account menu" });
-  await page.waitForSelector('[data-testid="header-user-switch-accounts-btn"]', { timeout: 15000 });
+  // التأكد: الخطة + اسم الحساب في قايمة اليوزر + accountId في الـ URL
+  const got = await plan();
+  if (got !== WANT) fail(`Helium account id=${ID} is on the "${got}" plan, expected ${WANT}: fix account_id in ${SECRETS}`);
+  await menu();
   const name = await page.evaluate(() => document.querySelector('[data-testid="header-user-switch-accounts-btn"]').previousElementSibling?.innerText.trim() ?? "");
   await page.click('[data-testid="header-user-btn"]', { label: "close Helium account menu" }).catch(() => {});
   const id = await urlAccount();
-  if (name !== sec.account_name || id !== ID) fail(`active Helium account is "${name}" id=${id}, expected "${sec.account_name}" id=${ID}`);
-  return `OK account=${name} id=${id}`;
+  if (id !== ID) fail(`active Helium account id=${id}, expected id=${ID}`);
+  if (!sec.account_id || !sec.account_name)   // أول مرة: الحساب اللي لقيناه بيتحفظ
+    await fs.writeFile(SECRETS, JSON.stringify({ ...sec, account_id: ID, account_name: name }, null, 2) + "\n");
+  else if (name !== sec.account_name) fail(`active Helium account is "${name}" id=${id}, expected "${sec.account_name}" id=${ID}`);
+  return `OK account=${name} id=${id} plan=${got}`;
 });
