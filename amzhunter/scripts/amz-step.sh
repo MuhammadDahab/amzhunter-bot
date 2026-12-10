@@ -3,7 +3,7 @@
 # workers side by side, not each waiting for the other, so every role is its own --no-agent cron job (wrapper
 # amz-step-<role>.sh sets AMZ_ROLE) and they share only the database:
 #   cerebro  pulls niche after niche from Cerebro while the backlog is low                               ego space cerebro-export
-#   amazon   3-month search volumes, then Amazon US for every phrase waiting, 30-60 s apart       ego space amazon-serp
+#   amazon   search volume averages, then Amazon US for every phrase waiting, 30-60 s apart       ego space amazon-serp
 #   images   fetches the winners' photos, sends the finished niche reports              ego space product-image
 #   judge    new phrases -> GLM-5.3 (OpenCode Go)
 #   hunter   Amazon screenshots -> Sol (ChatGPT), web photos -> DeepSeek Flash, final review -> Sol
@@ -158,7 +158,7 @@ print(json.dumps({"items": items}))' | db names-apply - >> "$A/state/models.log"
   return 0
 }
 
-svfill() {   # owner 2026-12-07: search volume = the 3-month average of Helium's chart (tools/sv-history.sh), never Cerebro's
+svfill() {   # owner 2026-12-10: search volume = an average of Helium's chart (amzdb.py sv_stats, tools/sv-history.sh), never Cerebro's
   # 30-day number as is. A judge-approved phrase waits for it before Amazon (an average of 800 or less is filtered); a
   # would-be winner's other names get it for the list under the card. A failed fetch: once a run. A 429 from
   # Helium (charts asked too fast) keeps what was read and rests the chart until state/pause-helium-chart.
@@ -307,7 +307,7 @@ amazon)  # Amazon US page 1 for every phrase waiting a check. A page that needs 
   [ -n "$(find "$B" -mmin -15 2>/dev/null)" ] && quiet
   browser_up; tried=""; first=1
   while [ $SECONDS -lt $DEADLINE ]; do
-    svfill   # the judge's approved phrases get their 3-month average here, right before Amazon (2026-12-07: in the judge
+    svfill   # the judge's approved phrases get their average here, right before Amazon (2026-12-07: in the judge
              # role it waited for the end of a 10-20 min batch while Amazon sat idle with 34 phrases approved)
     while IFS=$'\t' read -r q qs; do   # a would-be winner of 3+ words: Amazon's search suggestions for its shorter endings
       [ -n "$q" ] || continue          # (candidates for its other names, 2026-12-08); a failed lookup gives none

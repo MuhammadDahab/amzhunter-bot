@@ -47,11 +47,11 @@ Talk to the customer in their own language; for an Arabic speaker, use Egyptian 
 
 | Rule | Default |
 |---|---|
-| Search volume, the average of the last 3 months | 801 to 40,000 |
+| Search volume, the average since people started searching it (this year's alone after a year and 6+ months into it) | 801 to 40,000 |
 | Title Density | under 2 |
 | Competing Products | under 1,000 |
 | Sellers of this exact product on Amazon US page 1 | up to 2 at any search volume; 3 to 6 only with 10,000+ searches; 7+ never |
-| Price | $15 or more (a cheaper product passes only with almost no competition and a clear profit) |
+| Price | $15 to $300 (a cheaper product passes only with almost no competition and a clear profit) |
 | Shipping cost | at most 20% of the price (by the larger of the real and the size weight); no fixed weight cap |
 | Never | brands, food or drink, anything with an expiry date, restricted items |
 

@@ -101,7 +101,7 @@ test "$($HUNTER)" = "$Q"; test "$($AMAZON)" = "$Q"; test ! -e $HOME/searched   #
 test "$($JUDGE)" = "$Q"; test "$(asked "You screen|opencode-go glm-5.3")" = 1; $D seen "duck birdhouse" | grep -q "'status': 'ok'"
 test "$($HUNTER)" = "$Q"; test "$(asked Competitors)" = 0           # no Amazon page yet
 test "$($AMAZON)" = "$Q"; test "$(grep -c . $HOME/searched)" = 2   # both searched in one run
-$D seen "duck birdhouse" | grep -q "'sv_avg': 900, 'sv_months': '900, 900, 900'"   # the 3-month average (owner, 2026-12-07)
+$D seen "duck birdhouse" | grep -q "'sv_avg': 900, 'sv_all': 900, 'sv_year': None"   # the average since the first search (owner, 2026-12-10)
 test "$($AMAZON)" = "$Q"; test "$(grep -c . $HOME/searched)" = 2   # pages from today are not searched again
 item() { echo "{\"phrase\":\"$1\",\"positions\":[1],\"image_pos\":$2,\"price\":20,\"unit_cost\":3,\"size_cm\":[10,10,5],\"fba_fee\":3,\"weight_kg\":0.4,\"expires\":false,\"seasonal\":false,\"note\":\"\"}"; }
 item "fish birdhouse" 1 > $HOME/ans/fish-birdhouse.json; item "duck birdhouse" 0 > $HOME/ans/duck-birdhouse.json
@@ -138,7 +138,7 @@ test "$($HUNTER)" = "$Q"; $D seen "owl birdhouse" | grep -q "'status': 'fail'"; 
 test "$($IMAGES)" = "$Q"; test "$(grep -c . $A/tg.py.sent)" = 1; $D seen owl | grep -q "niche: reported"
 test "$(asked "last check")" = 1
 
-# the 3-month search volume (owner, 2026-12-07): no Amazon search before it; Helium broken = the phrase waits, no
+# the search volume average (owner, 2026-12-10): no Amazon search before it; Helium broken = the phrase waits, no
 # message; an average of 800 or less is filtered before Amazon
 printf 'Keyword Phrase,Search Volume,Title Density,Competing Products\nhen birdhouse,900,1,10\nbee birdhouse,900,1,10\n' > $HOME/c.csv
 touch $HOME/sv-fail $HOME/sv-low-bee-birdhouse; $D seed hen >/dev/null; test "$($CEREBRO)" = "$Q"; test "$($JUDGE)" = "$Q"
@@ -147,7 +147,7 @@ test "$($AMAZON)" = "$Q"; grep -q "sv-history: ERROR" $A/state/models.log   # th
 grep -q "hen birdhouse" $HOME/searched && exit 1                      # no Amazon search before the average
 touch $HOME/sv-limit; rm $HOME/sv-fail; test "$($AMAZON)" = "$Q"  # Helium's 429: what was read is kept, the chart rests
 test "$(cat $A/state/pause-helium-chart)" -gt $(( $(date +%s) + 500 ))   # (bee is first: same judge time, then a-z)
-$D seen "bee birdhouse" | grep -q "average search volume 600 over 3 months (600, 600, 600) <= 800"
+$D seen "bee birdhouse" | grep -q "search volume 600 (average since 2026-09) <= 800"
 $D seen "hen birdhouse" | grep -q "'sv_avg': None"; n=$(grep -c . $HOME/sv-asked)
 test "$($AMAZON)" = "$Q"; test "$(grep -c . $HOME/sv-asked)" = $n   # resting: not asked again
 rm $HOME/sv-limit $A/state/pause-helium-chart; test "$($AMAZON)" = "$Q"; $D seen "hen birdhouse" | grep -q "'sv_avg': 900"

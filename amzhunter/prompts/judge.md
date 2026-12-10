@@ -11,6 +11,8 @@ For each phrase in the JSON list at the end, return ok=true only if ALL of these
    anything sold by size like rugs or mattresses). Weight alone is no reason: a 1-3 kg product that sells for
    $40 or more is fine, and the exact shipping cost is calculated later from its real and size weight.
 5. It is not a restricted or high-risk Amazon product: weapons or weapon parts, drugs, supplements or medical claims, pesticides, hazmat (loose lithium batteries, aerosols, flammables), adult items, infant car seats or cribs, recalled products, or a patented design known by its name.
+6. It usually sells for $300 or less on Amazon US. Reject products that usually cost more (e-bikes, treadmills,
+   large electronics, power tool sets): making them costs too much.
 Phrases in Spanish or other languages are fine when they describe a product.
 
 Also give each phrase a niche: the name of the product itself, so it can be researched as a new niche next.
@@ -21,8 +23,8 @@ audience or feature ("toy lamp" -> "lamp", "bathroom shower caddy" -> "shower ca
 "bottle opener", "gate magnetic latch" -> "latch", "anti theft package delivery box" -> "drop box",
 "bat boxes for outside" -> "bat house", "funny duck door stop for office" -> "door stop",
 "musical spoon" -> "spoon", "extendable fork prank" -> "fork").
-The niche must be a product (not "decor", "gifts" or "gadgets"), singular, and follow rules 2 to 5 (no brand,
-no food or drink, nothing restricted). Give it for rejected phrases too when only the wording was the
+The niche must be a product (not "decor", "gifts" or "gadgets"), singular, and follow rules 2 to 6 (no brand,
+no food or drink, nothing restricted, nothing above $300). Give it for rejected phrases too when only the wording was the
 problem (a brand), never for food or drink. Use "" when there is no product.
 
 Also set seasonal=true when the product sells mainly in one season or holiday (Christmas, Halloween, Easter,

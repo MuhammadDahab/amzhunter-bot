@@ -3,7 +3,7 @@
 set -e
 export HOME=$(mktemp -d)
 D="python3 -I $PWD/amzdb.py"
-# the judge-approved phrases' 3-month average (owner, 2026-12-07) = their Cerebro number here; tested at the end
+# the judge-approved phrases' search volume average (owner, 2026-12-10) = their Cerebro number here; tested at the end
 fill() { python3 -c "import os,sqlite3; c = sqlite3.connect(os.path.expanduser('~/amzhunter/data/amzhunter.db'))
 c.execute('UPDATE phrases SET sv_avg=sv WHERE sv_avg IS NULL AND status IN (\'new\', \'ok\')'); c.commit()"; }
 cat > $HOME/c.csv <<'CSV'
@@ -34,7 +34,7 @@ assert c.execute(\"SELECT status FROM phrases WHERE phrase LIKE 'acordion%'\").f
 test "$($D to-check)" = "locking birdhouse post mount"
 test -z "$($D report)"                # still waiting on nothing? no: all judged/checked? -> ok left
 cat > $HOME/s.json <<'J'
-{"results":[{"pos":1,"title":"Locking Birdhouse Post Mount Kit","sponsored":true},{"pos":2,"title":"Heavy Duty Locking Birdhouse with Post Mount","sponsored":false,"reviews":120,"price":"$10.00"},{"pos":3,"title":"Birdhouse Post","sponsored":false,"price":"$99.00"},{"pos":4,"title":"Rural birdhouse locking post-mount","sponsored":false,"price":"$1,020.00"}]}
+{"results":[{"pos":1,"title":"Locking Birdhouse Post Mount Kit","sponsored":true},{"pos":2,"title":"Heavy Duty Locking Birdhouse with Post Mount","sponsored":false,"reviews":120,"price":"$10.00"},{"pos":3,"title":"Birdhouse Post","sponsored":false,"price":"$99.00"},{"pos":4,"title":"Rural birdhouse locking post-mount","sponsored":false,"price":"$500.00"}]}
 J
 $D titles $HOME/s.json | head -2
 $D serp "locking birdhouse post mount" $HOME/s.json "2,4" | tee /dev/stderr | grep -q "PASS .*competitors=2 title_hits=2 organic=3"
@@ -43,8 +43,8 @@ test "$($D need-image)" = "$(printf 'locking birdhouse post mount\t')"
 $D set-image "locking birdhouse post mount" ""
 test -z "$($D need-image)"
 $D report | tee /dev/stderr | grep -q "<b>locking birdhouse post mount</b>"
-$D report birdhouse | grep -q "^متوسط السيرش فوليوم (آخر 3 شهور): 1,240$"
-$D report birdhouse | grep -q "^متوسط السعر: 515.00 دولار$"
+$D report birdhouse | grep -q "^متوسط السيرش فوليوم: 1,240$"
+$D report birdhouse | grep -q "^متوسط السعر: 255.00 دولار$"
 # fba_fee: the script adds the 15% referral fee; the under-$15 rule sees the real average price
 cat > $HOME/c2.csv <<'CSV'
 Keyword Phrase,Search Volume,Title Density,Competing Products
@@ -121,6 +121,8 @@ assert v(2, dict(ok, ship_kg=2.1, shipping=6.3, unit_cost=7)) == ("fail", "shipp
 assert v(2, dict(ok, shipping=3.5))[1].startswith("shipping $3.50 costs more")   # shipping above the factory price
 assert v(5, dict(ok, shipping=3.5, seasonal=True))[0] == "fail"                 # seasonal too
 assert v(2, dict(ok, price=16, unit_cost=8, amazon_fees=7))[1].startswith("no profit")
+big = dict(price=300, unit_cost=40, shipping=10, amazon_fees=60)   # owner 2026-12-10: nothing above $300
+assert v(0, big) == ("pass", "") and v(0, dict(big, price=300.5)) == ("fail", "price $300.50 over $300")
 assert v(30, dict(ok, seasonal=True)) == ("fail", "30 competitors")   # more than 6 sellers is out, seasonal too
 assert v(5, dict(ok, seasonal=True, sv=12000))[0] == "seasonal"   # listed with its seller count
 # owner 2026-12-06: up to 2 sellers at any search volume; 3 to 6 only with 10,000+ searches; 7+ never
@@ -223,18 +225,28 @@ $D report >/dev/null; $D seen "tin birdhouse lid" | grep -q "'status': 'pass', '
 printf 'Keyword Phrase,Search Volume,Title Density,Competing Products\nwide birdhouse flap,900,2,10\nbusy birdhouse flap,900,0,">1,000"\n' > $HOME/c7.csv
 $D import "birdhouse flap" $HOME/c7.csv | grep -q "filtered=2 candidates=0"
 $D seen "busy birdhouse flap" | grep -q "competing products >= 1,000"
-# the 3-month average (owner, 2026-12-07): a missing month counts 0, no chart = 0, the window ends at the newest month
-printf 'Keyword Phrase,Search Volume,Title Density,Competing Products\npine birdhouse lid,900,0,5\noak birdhouse lid,2000,0,5\nelm birdhouse lid,900,0,5\n' > $HOME/c8.csv
+# the search volume average (owner, 2026-12-10): since the first month with searches; searched for more than a year and
+# 6+ months into this year = this year's average alone; one or two big months a year and near zero the rest = seasonal
+printf 'Keyword Phrase,Search Volume,Title Density,Competing Products\npine birdhouse lid,900,0,5\noak birdhouse lid,2000,0,5\nelm birdhouse lid,900,0,5\nfir birdhouse lid,900,0,5\n' > $HOME/c8.csv
 $D import "birdhouse lid" $HOME/c8.csv >/dev/null
 $D to-judge | python3 -c 'import sys,json; print(json.dumps({"items":[{"phrase":p,"ok":True,"reason":"","niche":""} for p in json.load(sys.stdin)]}))' | $D judge - >/dev/null
 $D to-check 100 | grep -q "birdhouse lid" && exit 1                    # no Amazon check before the average
 $D to-sv | grep -qx "pine birdhouse lid"
-echo '{"pine birdhouse lid":[{"month":"2026-08","sv":9000},{"month":"2026-09","sv":800},{"month":"2026-10","sv":900},{"month":"2026-11","sv":1000}],
-"oak birdhouse lid":[{"month":"2026-10","sv":400},{"month":"2026-11","sv":2000}],"elm birdhouse lid":[]}' > $HOME/sv8.json
-$D sv-apply $HOME/sv8.json | grep -q "SV keywords=3 filtered=2"
-$D seen "oak birdhouse lid" | grep -q "'reason': 'average search volume 800 over 3 months (0, 400, 2000) <= 800'"
+python3 -c 'import json
+ms = lambda a, b: ["%d-%02d" % (y, m) for y in range(a, b + 1) for m in range(1, 13)]
+fir = {m: 300 for m in ms(2025, 2026)[:23]}; fir["2025-12"] = 20000; fir["2026-11"] = 15000
+print(json.dumps({"pine birdhouse lid": [{"month": m, "sv": v} for m, v in (("2026-08", 9000), ("2026-09", 800), ("2026-10", 900), ("2026-11", 1000))],
+                  "oak birdhouse lid": [{"month": m, "sv": 3000 if m < "2026" else 500} for m in ms(2024, 2026)[:35]],
+                  "fir birdhouse lid": [{"month": m, "sv": v} for m, v in fir.items()], "elm birdhouse lid": []}))' > $HOME/sv8.json
+$D sv-apply $HOME/sv8.json | grep -q "SV keywords=4 filtered=2"
+$D seen "pine birdhouse lid" | grep -q "'sv_avg': 2925, 'sv_all': 2925, 'sv_year': None, 'sv_since': '2026-08', 'seasonal': 0"   # under a year
+$D seen "oak birdhouse lid" | grep -q "'reason': 'search volume 500 (2026 average) <= 800', 'niche': 'birdhouse lid', 'sv_avg': 500, 'sv_all': 2214, 'sv_year': 500"
+$D seen "fir birdhouse lid" | grep -q "'sv_avg': 1636, 'sv_all': 1796, 'sv_year': 1636, 'sv_since': '2025-01', 'seasonal': 1"
 $D seen "elm birdhouse lid" | grep -q "(no chart)"
-$D to-check 100 | grep -qx "pine birdhouse lid"; $D to-sv | grep -qE "^(pine|oak|elm) birdhouse lid$" && exit 1
-$D seen "pine birdhouse lid" | grep -q "'sv_avg': 900, 'sv_months': '800, 900, 1000', 'sv_since': '2026-08'"   # first month with searches
+$D to-check 100 | grep -qx "pine birdhouse lid"; $D to-sv | grep -qE "^(pine|oak|elm|fir) birdhouse lid$" && exit 1
+python3 -I -c 'import sys; sys.path.insert(0, sys.argv[1]); from amzdb import sv_lines
+r = dict(sv=900, sv_avg=1636, sv_all=1796, sv_year=1636)
+assert sv_lines(r) == ["متوسط السيرش فوليوم السنة دي: 1,636", "متوسط السيرش فوليوم من أول ما بدأ: 1,796"]
+assert sv_lines(dict(r, sv_year=None)) == ["متوسط السيرش فوليوم من أول ما بدأ: 1,796"]' $PWD
 $D stats
 echo ALL OK

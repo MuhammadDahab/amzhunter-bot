@@ -48,7 +48,7 @@ b{font-weight:700}
 .bars .bar i{display:block;width:100%;border-radius:10px 10px 0 0;background:#9DB5D1}
 .bars .bar em{font-style:normal;font-weight:700;font-size:21px}
 .bars .min{position:absolute;inset-inline:0;border-top:3px dashed var(--go);font-size:18px;color:var(--go);font-weight:700}
-.bars .min span{position:absolute;inset-inline-start:0;top:-30px;background:var(--paper);padding-inline-end:8px}
+.bars .min span{position:absolute;inset-inline-end:0;top:-30px;background:var(--paper);padding-inline-start:8px}
 .months{display:flex;gap:14px;font-size:18px;color:var(--muted);text-align:center}
 .months span{flex:1}
 .verdict{margin-top:14px;background:var(--stop-bg);color:var(--stop);border-radius:14px;padding:10px 16px;font-size:21px}
@@ -122,15 +122,15 @@ b{font-weight:700}
   <div class="grid2">
     <div class="box">
       <h3>الطلب</h3>
-      <p>متوسط البحث في آخر 3 شهور لازم يكون أكتر من 800 ولحد 40,000 في الشهر. الشهر اللي مفيهوش بيانات بيتحسب صفر.</p>
+      <p>متوسط البحث في الشهر، من أول ما الناس بدأت تدوّر عليه، لازم يكون أكتر من 800 ولحد 40,000. لو بيتدوّر عليه من أكتر من سنة، والسنة دي عدّى منها أكتر من 5 شهور، الحكم بمتوسط السنة دي لوحدها.</p>
       <div class="bars">
-        <div class="min" style="bottom:calc(800 / 900 * 100%)"><span>الحد 800</span></div>
-        <div class="bar"><em>400</em><i style="height:calc(400 / 900 * 100%)"></i></div>
-        <div class="bar"><em>500</em><i style="height:calc(500 / 900 * 100%)"></i></div>
-        <div class="bar"><em>550</em><i style="height:calc(550 / 900 * 100%)"></i></div>
+        <div class="min" style="bottom:calc(800 / 1300 * 100%)"><span>الحد 800</span></div>
+        <div class="bar"><em>1,000</em><i style="height:calc(1000 / 1300 * 100%)"></i></div>
+        <div class="bar"><em>1,100</em><i style="height:calc(1100 / 1300 * 100%)"></i></div>
+        <div class="bar"><em>500</em><i style="height:calc(500 / 1300 * 100%)"></i></div>
       </div>
-      <div class="months"><span>من 3 شهور</span><span>من شهرين</span><span>الشهر ده</span></div>
-      <p class="verdict">المتوسط 483، أقل من 800، فالكلمة بتتشال.</p>
+      <div class="months"><span>2024</span><span>2025</span><span>السنة دي</span></div>
+      <p class="verdict">متوسطه من أول ما بدأ 867، فوق 800، بس الحكم بالسنة دي: 500، فالكلمة بتتشال.</p>
     </div>
     <div class="box">
       <h3>الشحن والسعر</h3>
@@ -145,7 +145,7 @@ b{font-weight:700}
       </div>
     </div>
   </div>
-  <div class="never"><h3>ممنوع دايمًا:</h3><span>براند أو اسم محمي</span><span>أكل وشرب</span><span>ليه تاريخ صلاحية</span><span>منتج مقيّد</span><span>فئة عامة مش منتج واحد</span><span>كبير أو تقيل على سعره</span><span>المجالات اللي انت رافضها</span></div>
+  <div class="never"><h3>ممنوع دايمًا:</h3><span>براند أو اسم محمي</span><span>أكل وشرب</span><span>ليه تاريخ صلاحية</span><span>منتج مقيّد</span><span>فئة عامة مش منتج واحد</span><span>كبير أو تقيل على سعره</span><span>سعره فوق 300 دولار</span><span>المجالات اللي انت رافضها</span></div>
   <p class="cap" style="margin:22px 0 0">ومن Helium كمان: كثافة العناوين أقل من 2، والمنتجات المنافسة أقل من 1,000.</p>
   <p class="foot">القواعد من amzdb.py في الريبو، ديسمبر 2026</p>
 </section>
@@ -173,7 +173,8 @@ b{font-weight:700}
           <div class="cap2">
             <div class="ln"><span class="k">1</span><bdi><b>cloud pen holder</b></bdi></div>
             <div class="ln"><span class="k">2</span><bdi>عدد البائعين: 2</bdi></div>
-            <div class="ln"><span class="k">3</span><bdi>متوسط السيرش فوليوم (آخر 3 شهور): 3,450</bdi></div>
+            <div class="ln"><span class="k">3</span><bdi>متوسط السيرش فوليوم السنة دي: 3,450</bdi></div>
+            <div class="ln"><span class="k">3</span><bdi>متوسط السيرش فوليوم من أول ما بدأ: 2,900</bdi></div>
             <div class="ln"><span class="k">4</span><bdi>متوسط السعر: 16.99 دولار</bdi></div>
             <div class="ln"><span class="k">5</span><bdi>بدأ البحث عنه: من حوالي سنتين (2024-11)</bdi></div>
             <div class="ln"><span class="k">6</span><bdi>كلمات تانية لنفس المنتج: 4 (تحت الكارت)</bdi></div>
@@ -195,14 +196,14 @@ b{font-weight:700}
       <span class="tag">مثال للتوضيح، مش منتج حقيقي</span>
       <div class="row"><span class="k">1</span><div><b>الكلمة</b><p>اللي الناس بتكتبها في بحث أمازون أمريكا، عشان كده بالإنجليزي.</p></div></div>
       <div class="row"><span class="k">2</span><div><b>البايعين</b><p>اللي بيبيعوا نفس المنتج في الصفحة الأولى، بالكلمة دي وبالأسماء التانية.</p></div></div>
-      <div class="row"><span class="k">3</span><div><b>الطلب</b><p>متوسط البحث في الشهر، من آخر 3 شهور.</p></div></div>
+      <div class="row"><span class="k">3</span><div><b>الطلب</b><p>متوسط البحث في الشهر، السنة دي ومن أول ما الناس بدأت تدوّر عليه. الحكم بمتوسط السنة دي.</p></div></div>
       <div class="row"><span class="k">4</span><div><b>السعر</b><p>متوسط سعر البايعين. لو مفيش بايعين خالص بيظهر ⭐ قبل الكلمة، وسعر متوقع من منتجات شبهه.</p></div></div>
       <div class="row"><span class="k">5</span><div><b>من إمتى بيدوّروا عليه</b><p>يقولك المنتج طلبه جديد ولا قديم.</p></div></div>
       <div class="row"><span class="k">6</span><div><b>الأسماء التانية</b><p>في رد تحت الكارت. 🔍 جنب الاسم معناها إن بايعينه اتعدّوا.</p></div></div>
     </div>
   </div>
   <div class="also">
-    <div>🎄 المنتجات الموسمية بتيجي في رسالة لوحدها، بعدد البايعين بس.</div>
+    <div>🎄 المنتجات الموسمية بتيجي في رسالة لوحدها، بعدد البايعين بس. الموسمي: البحث عليه بيعلى جامد شهر أو شهرين في السنة، وباقي الشهور قريب من الصفر.</div>
     <div>⚠️ رسالة تانية مش هتوصلك غير لما حاجة تحتاج إيدك، زي تسجيل دخول Helium.</div>
   </div>
   <p class="foot">شكل الكارت من amzdb.py في الريبو، ديسمبر 2026</p>

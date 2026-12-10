@@ -11,10 +11,16 @@ Amazon US, so a new listing can reach page 1 at launch.
 - Cerebro numbers: Search Volume above 800 and at most 40,000; Title Density below 2 and Competing Products below 1,000
   (was Title Density below 10 until 2026-12-07; the owner asked to speed the search up, and since the strict count of
   2026-12-05, 241 Amazon checks at Title Density 2-9 and 61 at 1,000+ competing gave no winner).
-- Search volume is the **average of the last 3 months** of Helium's search volume chart, never Cerebro's 30-day number
-  as is (owner, 2026-12-07): this month 550, last 500, before
-  400 -> 483. A month with no data counts 0, so a keyword that appeared last month is not taken for steady demand. Every
-  rule that reads search volume (above 800, at most 40,000, 10,000 for 3-6 sellers, the score) and the card use the average.
+- Search volume is an **average of Helium's monthly search volume chart**, never Cerebro's 30-day number as is
+  (owner, 2026-12-10; the last 3 months from 2026-12-07 was too short a window): the average from
+  the first month people searched it (`sv_all`; the whole 36-month chart when it was searched before it). A keyword searched
+  for more than a year, once this calendar year has more than 5 months (`YEAR_MONTHS_MIN`), is ruled on this year's average
+  alone (`sv_year`, the closest to today's demand); the card shows both. A month with no data counts 0. Every rule that
+  reads search volume (above 800, at most 40,000, 10,000 for 3-6 sellers, the score) uses `sv_avg` = `sv_year`, else `sv_all`.
+- Seasonal from the chart (owner, 2026-12-10): searched for at least a year, and in the last 12 months one or two months
+  are very high and the rest near zero (the other 10 average at most 10% of the top 2, `SEASON_REST_MAX`, a calibration
+  knob) -> the phrase is seasonal, like the judge's seasonal flag. A keyword that exploded in the last two months after
+  ten quiet ones reads the same way: it lands in the seasonal list, not among the winners.
   `tools/sv-history.sh` reads the chart (GET h10api.pacvue.com/rta/keywords-api/search-volume/chart, weekly points
   for ~3 years, one request per keyword, the `x-pacvue-token` from the Helium page's localStorage);
   the amazon role fetches it for every phrase the judge approved, right before its Amazon search (`amzdb.py to-sv` / `sv-apply`), and for a
@@ -46,6 +52,9 @@ Amazon US, so a new listing can reach page 1 at launch.
 - Sellers (owner, 2026-12-06): up to 2 real competitors pass at any search volume; 3 to 6 only with a search volume
   of 10,000 or more; 7 or more never. Seasonal products follow the same rule, and are listed apart in the niche
   report with their competitor count only.
+- Nothing that sells above $300 (owner, 2026-12-10: too costly to make, so never even searched): the judge rejects a phrase
+  whose product usually costs more and never makes it a niche, and the average real price of the competitors over
+  `PRICE_MAX` fails it after the Amazon read.
 - Price under $15 passes only when there is no competitor and unit cost + shipping + Amazon fees is at most
   $7, or there is one competitor and the profit is above $7.
 - Competitors are judged by a vision model looking at the product photos on the Amazon page: every organic listing
@@ -69,7 +78,7 @@ Amazon US, so a new listing can reach page 1 at launch.
   an other name's page. The list goes to Telegram as a reply under the winner's card (🔍 = its sellers were counted),
   and the card says how many there are, or "مفيش".
 - The card also says how long people have searched for the product (owner, 2026-12-08): the first month with searches
-  in Helium's 36-month chart (`phrases.sv_since`, saved with the 3-month average), "من حوالي سنتين (2024-11)", or
+  in Helium's 36-month chart (`phrases.sv_since`, saved with the average), "من حوالي سنتين (2024-11)", or
   "من أكتر من 3 سنين" when the chart has searches from its first month.
 
 The numbers are constants at the top of `~/amzhunter/amzdb.py`; change them there only.
@@ -128,11 +137,11 @@ A failed call pauses that model only (see Models); detail in `state/models.log`;
 
 1. Cerebro (amz-cerebro): claim the next niche, read its filtered table (never Export), import it (seeds first,
    then mined niches by lowest Cerebro competition).
-2. JUDGE (see Models): one product? brand / IP / food or drink / expiry / heavy / restricted? seasonal? Names each
+2. JUDGE (see Models): one product? brand / IP / food or drink / expiry / heavy / restricted / over $300? seasonal? Names each
    phrase's niche. 25 phrases a call, 8 lanes side by side (`JUDGE_LANES`), each lane's calls one after another and saved as each
    lands (2026-12-07: a batch of 4 used to wait on its slowest call, up to 925 s against ~300 s on average).
-   Then the approved phrases' 3-month search volume (sv-history.sh, amazon role, before each page): an average of 800 or less is
-   filtered, and only a phrase with its average goes to Amazon.
+   Then the approved phrases' search volume average (sv-history.sh, amazon role, before each page): an average of 800 or
+   less is filtered, a seasonal chart marks the phrase seasonal, and only a phrase with its average goes to Amazon.
 3. Amazon US (amz-amazon): page 1 for every waiting phrase, 30-60 s apart (45-90 until 2026-12-07; `state/amazon-serp.log` has one line per page), numbered screenshots. VISION (see Models, one call per
    phrase with its screenshots): which results are the product, price, unit cost, box size, weight, FBA fee,
    expiry, season. amzdb.py does all the arithmetic (average of the competitors' real prices, +15% referral fee,

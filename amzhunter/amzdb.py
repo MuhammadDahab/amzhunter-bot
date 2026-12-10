@@ -44,8 +44,12 @@ MAX_COMPETITORS = 6     # Amazon US page-1 organic listings that ARE this produc
 FEW_COMPETITORS = 2     # up to this many pass at any search volume; more need SV_FOR_MORE (owner, 2026-12-06)
 SV_FOR_MORE = 10000
 CHART_MONTHS = 36       # Helium's search volume chart covers 36 months: searched since its first month = older
-SV_MONTHS = 3           # search volume = the average of the last 3 months of Helium's chart, never Cerebro's 30-day number
-                        # as is (owner, 2026-12-07); a month with no data counts 0
+# Search volume (owner, 2026-12-10; was the last 3 months since 2026-12-07) = the average of Helium's monthly chart from the
+# first month people searched it, never Cerebro's 30-day number as is; a month with no data counts 0. A keyword searched
+# for more than a year, once this calendar year has YEAR_MONTHS_MIN months, is ruled on this year's average alone.
+YEAR_MONTHS_MIN = 6     # "more than 5 months" (owner)
+SEASON_REST_MAX = 0.10  # seasonal from the chart (owner, 2026-12-10: one or two very high months a year, near zero the rest):
+                        # the other 10 of the last 12 months average at most this share of the 2 highest; a calibration knob
 TITLE_FAIL_MIN = MAX_COMPETITORS + 1   # this many page-1 organic titles with every word of the phrase = fail with no
                         # vision model: the count is never below them (rule of 2026-12-05), so a read cannot save it.
                         # At 20 (until 2026-12-06) 87 of 332 pages still went to the model for a sure fail.
@@ -62,6 +66,7 @@ SHIP_SHARE_MAX = 0.20   # shipping (the larger of real and size weight x SHIP_US
                         # real and size weight; a fixed 1 kg cap (2026-12-05) dropped a $90 product at 1.1 kg
 DIM_DIVISOR = 5000      # size weight kg = L x W x H cm / 5000, the divisor Amazon and air freight use
 SHIP_USD_PER_KG = 3.0   # China -> Amazon US warehouse per shipping kg (sea + duty); a calibration knob
+PRICE_MAX = 300         # never a product that sells above this: too costly to make (owner, 2026-12-10)
 PRICE_MIN = 15          # below this the product passes only in the two cases below
 CHEAP_COST_MAX = 7      # price < $15 and no competitor: unit cost + shipping + Amazon fees at most this
 CHEAP_PROFIT_MIN = 7    # price < $15 and one competitor: profit must be above this
@@ -148,9 +153,11 @@ def connect():
                       ("fees", "REAL"), ("profit", "REAL"), ("weight_kg", "REAL"), ("img", "TEXT"), ("note", "TEXT"), ("img_url", "TEXT"),
                       ("positions", "TEXT"), ("ship_kg", "REAL"), ("asin_csv", "TEXT"), ("names_at", "TEXT"),
                       ("sv_avg", "INTEGER"), ("sv_months", "TEXT"), ("sv_since", "TEXT"), ("kw_csv", "TEXT"), ("suggest", "TEXT"),
-                      ("names_picked", "INTEGER"), ("what", "TEXT")):
+                      ("names_picked", "INTEGER"), ("what", "TEXT"), ("sv_all", "INTEGER"), ("sv_year", "INTEGER")):
         if col not in have:
             con.execute("ALTER TABLE phrases ADD COLUMN %s %s" % (col, kind))
+    if "sv_all" not in have:   # 2026-12-10: phrases still waiting for Amazon read their chart again under the new average
+        con.execute("UPDATE phrases SET sv_avg=NULL WHERE status='ok'")
     have = [r[1] for r in con.execute("PRAGMA table_info(names)")]
     for col, kind in (("sv_avg", "INTEGER"), ("sv_since", "TEXT")):
         if col not in have:
@@ -202,20 +209,33 @@ def score(sv, td, sales, product_hits):
 
 
 def sv_of(row):
-    """The search volume the rules and the cards use: the 3-month average once Helium's chart was read."""
+    """The search volume the rules use: sv_stats() once Helium's chart was read, else Cerebro's number."""
     return row["sv_avg"] if row["sv_avg"] is not None else row["sv"]
 
 
-def sv_average(months, anchor):
-    """(average, [month values]) over the SV_MONTHS calendar months up to anchor ("YYYY-MM"), oldest first."""
-    y, m = map(int, anchor.split("-"))
-    want = []
-    for _ in range(SV_MONTHS):
-        want.insert(0, "%04d-%02d" % (y, m))
-        y, m = (y, m - 1) if m > 1 else (y - 1, 12)
-    by = {x["month"]: x["sv"] for x in months}
-    vals = [int(by.get(k) or 0) for k in want]
-    return round(sum(vals) / SV_MONTHS), vals
+def sv_stats(months, anchor):
+    """(average since the first month with searches, this calendar year's average or None, seasonal) from Helium's
+    monthly chart [{month, sv}] up to anchor ("YYYY-MM"). This year's average only for a keyword searched for more
+    than a year, once the year has YEAR_MONTHS_MIN months; seasonal needs a year of searches (owner, 2026-12-10)."""
+    since = sv_start(months, anchor)
+    if not since:
+        return 0, None, False
+    by = {x["month"]: int(x.get("sv") or 0) for x in months}
+    first, end = month_no(since.lstrip("<")), month_no(anchor)
+    vals = [by.get("%04d-%02d" % (n // 12, n % 12 + 1), 0) for n in range(first, end + 1)]
+    year_n = end % 12 + 1
+    year = round(sum(vals[-year_n:]) / year_n) if len(vals) > 12 and year_n >= YEAR_MONTHS_MIN else None
+    last = sorted(vals[-12:])
+    seasonal = len(vals) >= 12 and last[-1] > 0 and sum(last[:10]) / 10 <= SEASON_REST_MAX * sum(last[10:]) / 2
+    return round(sum(vals) / len(vals)), year, seasonal
+
+
+def sv_lines(r):
+    """The card's search volume: this year's average (when the rules use it) and the one since people started."""
+    if r["sv_all"] is None:   # no chart read under the 2026-12-10 rule
+        return ["متوسط السيرش فوليوم: %s" % fmt(r["sv_avg"]) if r["sv_avg"] is not None else "السيرش فوليوم: %s" % fmt(r["sv"])]
+    return (["متوسط السيرش فوليوم السنة دي: %s" % fmt(r["sv_year"])] if r["sv_year"] is not None else []) + \
+        ["متوسط السيرش فوليوم من أول ما بدأ: %s" % fmt(r["sv_all"])]
 
 
 def month_no(ym):
@@ -465,22 +485,25 @@ def cmd_to_sv(con, limit):
 
 
 def cmd_sv_apply(con, path):
-    """Save the SV_MONTHS average from sv-history.sh's file {keyword: [{month, sv}]} (owner, 2026-12-07). The window
-    ends at the newest month in the file; a keyword Helium has no chart for averages 0. A phrase outside SV_MIN..SV_MAX
-    on its average is filtered before Amazon."""
+    """Save the search volume from sv-history.sh's file {keyword: [{month, sv}]} (sv_stats, owner 2026-12-10). The chart
+    ends at the newest month in the file; a keyword Helium has no chart for gets 0. The rules use this year's average when
+    there is one, else the average since the first search: outside SV_MIN..SV_MAX the phrase is filtered before Amazon.
+    A seasonal chart marks the phrase seasonal (listed apart, like the judge's)."""
     data = json.load(open(path))
     anchor = max((x["month"] for v in data.values() for x in v), default=None)
     dropped = 0
     for kw, months in data.items():
-        avg, vals = sv_average(months, anchor) if anchor and months else (0, [])
-        shown = ", ".join(map(str, vals)) or "no chart"
-        con.execute("UPDATE phrases SET sv_avg=?, sv_months=?, sv_since=? WHERE phrase=?",
-                    (avg, shown, sv_start(months, anchor) if anchor else None, kw))
-        con.execute("UPDATE names SET sv_avg=?, sv_since=? WHERE name=?", (avg, sv_start(months, anchor) if anchor and months else None, kw))
+        all_avg, year, seasonal = sv_stats(months, anchor) if anchor and months else (0, None, False)
+        avg, since = all_avg if year is None else year, sv_start(months, anchor) if anchor and months else None
+        con.execute("UPDATE phrases SET sv_avg=?, sv_all=?, sv_year=?, sv_since=?, seasonal=max(coalesce(seasonal, 0), ?) "
+                    "WHERE phrase=?", (avg, all_avg, year, since, int(seasonal), kw))
+        con.execute("UPDATE names SET sv_avg=?, sv_since=? WHERE name=?", (avg, since, kw))
         if avg <= SV_MIN or avg > SV_MAX:
+            what = ("no chart" if not months else "no searches" if not since else
+                    "%s average" % anchor[:4] if year is not None else "average since %s" % since.lstrip("<"))
             dropped += con.execute("UPDATE phrases SET status='filtered', reason=? WHERE phrase=? AND status IN ('ok','check','names')",
-                                   ("average search volume %s over %d months (%s) %s" % (
-                                       fmt(avg), SV_MONTHS, shown, "<= %s" % fmt(SV_MIN) if avg <= SV_MIN else "> %s" % fmt(SV_MAX)),
+                                   ("search volume %s (%s) %s" % (
+                                       fmt(avg), what, "<= %s" % fmt(SV_MIN) if avg <= SV_MIN else "> %s" % fmt(SV_MAX)),
                                     kw)).rowcount
     for (p,) in con.execute("SELECT DISTINCT n.phrase FROM names n JOIN phrases p ON p.phrase=n.phrase WHERE p.status='names' "
                             "AND n.name IN (%s)" % ",".join("?" * len(data)), list(data)).fetchall() if data else []:
@@ -527,6 +550,8 @@ def verdict(hits, a):
         return "fail", "has an expiry date"
     w, sw = num(a.get("weight_kg")), num(a.get("ship_kg"))
     unit, ship, price = num(a.get("unit_cost")), num(a.get("shipping")), num(a.get("price"))
+    if price is not None and price > PRICE_MAX:
+        return "fail", "price $%.2f over $%d" % (price, PRICE_MAX)
     if ship is not None and price and ship > SHIP_SHARE_MAX * price:   # costly to ship = cheaper to make in the US
         return "fail", "shipping $%.2f is over %d%% of the price $%.2f (ships as %.1f kg)" % (
             ship, round(SHIP_SHARE_MAX * 100), price, sw if sw is not None else (w or 0))
@@ -946,8 +971,7 @@ def niche_report(con, niche):
         cards.append({"img": r["img"] or "", "caption": "\n".join([
             "%s<b>%s</b>" % ("⭐ " if star else "", esc(r["phrase"])),
             "عدد البائعين: %d" % (r["product_hits"] or 0),
-            ("متوسط السيرش فوليوم (آخر %d شهور): %s" % (SV_MONTHS, fmt(r["sv_avg"])) if r["sv_avg"] is not None
-             else "السيرش فوليوم: %s" % fmt(r["sv"])),
+            *sv_lines(r),
             ("سعر متوقع (منتجات مشابهة): %s" if star else "متوسط السعر: %s") % price]
             + (["بدأ البحث عنه: " + since_text(r["sv_since"])] if r["sv_since"] else [])
             + ["كلمات تانية لنفس المنتج: %s" % (("%d (تحت الكارت)" % n) if (n := len(names_shown(con, r["phrase"]))) else "مفيش")]),
@@ -989,7 +1013,7 @@ def cmd_stats(con):
 
 def cmd_seen(con, text):
     text = norm(text)
-    p = con.execute("SELECT status, reason, niche, sv_avg, sv_months, sv_since FROM phrases WHERE phrase=?", (text,)).fetchone()
+    p = con.execute("SELECT status, reason, niche, sv_avg, sv_all, sv_year, sv_since, seasonal FROM phrases WHERE phrase=?", (text,)).fetchone()
     n = con.execute("SELECT status FROM niches WHERE name=?", (text,)).fetchone()
     print("phrase: %s" % (dict(p) if p else "no"))
     print("niche: %s" % (n["status"] if n else "no"))
@@ -1003,7 +1027,7 @@ USAGE = """commands:
   drop NICHE...                 never search these niches (their waiting phrases become skip)
   to-judge [LIMIT]              JSON list of phrases waiting for the judge
   judge FILE|-                  apply {"items":[{"phrase","ok","reason"}]}
-  to-sv [LIMIT]                 keywords still waiting for their 3-month average (judge-approved phrases, then other names)
+  to-sv [LIMIT]                 keywords still waiting for their search volume average (judge-approved phrases, then other names)
   sv-apply FILE                 save the averages from sv-history.sh's JSON; a phrase whose average fails SV_MIN/SV_MAX is filtered
   to-check [LIMIT]              phrases waiting for the Amazon check (with their average), one per line
   titles SERP_JSON              numbered result titles for judging
