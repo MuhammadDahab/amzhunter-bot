@@ -179,6 +179,9 @@ the cards and, when a person must act (Helium, the network, Telegram, database),
   Up to 3 actions, then the script's own error stands. Used for Helium's account menu, Cerebro's search box, search
   start and filters panel (a fresh profile showed it collapsed: the model clicked "Show Filters"), Amazon's Deliver-to
   box and results. No screenshot = no model call (a model reading only the text guessed the same link 3 times). Every action is logged in `state/unstick.log`.
+- One browser per Helium login (2026-12-10): a test sign-in of the same sub-user from another browser ended the Mac's
+  ego session, and the bot's own logins then met a reCAPTCHA ("I'm not a robot") that only a person can tick in ego
+  lite. Test installs use a different sub-user.
 - Never the Helium 10 MCP (owner, 2026-12-07): Helium is reached only through the bot's browser
   session, its pages and the calls the page itself makes (sv-history.sh).
 - `~/amzhunter/tools/helium-ensure.sh` → `OK account=<account_name> id=<account_id> plan=Diamond` (signs in and

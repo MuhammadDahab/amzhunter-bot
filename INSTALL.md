@@ -19,6 +19,9 @@ Talk to the customer in their own language; for an Arabic speaker, use Egyptian 
   - creating a Telegram bot.
 - **Helium 10:** never use any Helium 10 MCP or API key. The bot reaches Helium 10 only through its own browser session
   (ego lite on a Mac, Chromium through Playwright on Windows and Linux).
+- **One browser per Helium login.** Never sign the bot's Helium sub-user in anywhere else (another browser, another
+  computer, a test install) while the bot runs: Helium ends the bot's session, and its own logins then meet a
+  reCAPTCHA that only a person can tick (seen 2026-12-10). Test with a different sub-user.
 - **Run the checks in the Mac's own Terminal.** Over SSH, the macOS Keychain is locked, so Claude reports "Not logged in" even when it is logged in.
 
 ## 1. Ask the customer first (all in one message)
