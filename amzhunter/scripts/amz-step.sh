@@ -29,6 +29,11 @@ mkdir -p "$T" "$A/images" "$A/state/send"
 ROLE="${AMZ_ROLE:?run a wrapper amz-step-<role>.sh}"
 quiet() { echo '{"wakeAgent": false}'; exit 0; }
 notify() {   # $1 = Arabic line for the group, $2 = detail (state/alerts.log only); the same line at most once an hour.
+  # Owner: suppress manual-intervention spam only; keep reports and other alerts unchanged.
+  case "$1" in *"محتاج حد يكمّل"*)
+    printf '%s %s\n%s\n' "$(date '+%F %T')" "$1" "$(printf '%s' "$2" | tail -c 400)" >> "$A/state/alerts.log"
+    return 0 ;;
+  esac
   # The script sends it itself: the jobs deliver nothing (2026-12-05: a model's reply reached the group twice).
   local f="$A/state/last-alert" key
   key=$(printf '%s' "$1" | cksum)
@@ -136,8 +141,8 @@ for d in json.load(open(sys.argv[1])).get("drop", []): print(d["phrase"] + "\t" 
   return 1
 }
 
-names() {   # would-be winners: a strong model picks, from the candidates (reverse ASIN, Cerebro on the phrase, Amazon's
-  # suggestions, our own Cerebro rows) and what it knows, the other names the same product sells under; amzdb keeps
+names() {   # would-be winners: a strong model picks, from the candidates (reverse ASIN, Amazon's suggestions, our own
+  # Cerebro rows: every niche's whole table, so no Cerebro search of its own, owner 2026-12-15) and what it knows, the other names the same product sells under; amzdb keeps
   # the ones Helium shows any search for and sends the top ones to Amazon.
   local p j f n=0
   rm -f "$T"/names-*
@@ -158,6 +163,11 @@ for line in sys.stdin:
     except Exception: pass
 print(json.dumps({"items": items}))' | db names-apply - >> "$A/state/models.log"
   return 0
+}
+
+rest_cerebro() {   # a WAIT from a Cerebro tool: rest until its until=<epoch> (the 24-hour cap), else an hour (Helium's uses)
+  local t; t=$(sed -n 's/.*until=\([0-9]*\).*/\1/p' <<< "$1" | tail -1)
+  echo "${t:-$(( $(date +%s) + 3600 ))}" > "$A/state/pause-cerebro"; log "cerebro rests: $(grep -m1 '^WAIT' <<< "$1")"
 }
 
 svfill() {   # owner 2026-12-10: search volume = an average of Helium's chart (amzdb.py sv_stats, tools/sv-history.sh), never Cerebro's
@@ -365,27 +375,24 @@ images)  # the finished niche reports go out; every winner gets a photo: Amazon'
   quiet ;;
 
 cerebro)  # first the reverse-ASIN keywords of every would-be winner (it waits on them), then the next niche: read its
-          # filtered Cerebro table and import it (seeds first, then mined niches); amzdb only hands one out while
-          # fewer than BACKLOG_MAX phrases wait
+          # whole Cerebro table (every keyword with any search) and import it (seeds first, then mined niches); amzdb only
+          # hands one out while fewer than BACKLOG_MAX phrases wait
+  # The owner (2026-12-15): at most 50 Cerebro searches in any 24 hours (tools/cerebro-left.sh; _run.sh refuses the
+  # 51st with WAIT, exit 3). A WAIT, or Helium's own "Not enough uses", rests the role until state/pause-cerebro.
+  [ "$(cat "$A/state/pause-cerebro" 2>/dev/null || echo 0)" -gt "$(date +%s)" ] 2>/dev/null && quiet
   lock; browser_up; DEADLINE=$((SECONDS + 2400))
   while IFS=$'\t' read -r p asins; do
     [ -n "$p" ] || continue
     out=$("$A/tools/cerebro-asin.sh" "$asins" 2>&1); rc=$?
+    [ $rc -eq 3 ] && { rest_cerebro "$out"; quiet; }
     [ $rc -eq 2 ] && alert "Helium/Cerebro محتاج حد يكمّل في متصفح البوت (amzhunter cerebro-export)" "$out"
     f="$T/asin-$(slug "$p")"; n=$(cat "$f" 2>/dev/null || echo 0)
     if [ $rc -ne 0 ] && [ "$n" -lt 2 ]; then echo $((n + 1)) > "$f"; continue; fi   # 3 tries, then the titles only
     rm -f "$f"; db asin-import "$p" "$(sed -n 's/^CSV \([^ ]*\) .*/\1/p' <<< "$out" | tail -1)" >/dev/null
   done <<< "$(db to-asin)"
-  while IFS= read -r p; do   # a would-be winner of two words: Cerebro on the phrase itself, for its other names (2026-12-08)
-    [ -n "$p" ] || continue
-    out=$("$A/tools/cerebro-keywords.sh" "$p" 2>&1); rc=$?
-    [ $rc -eq 2 ] && alert "Helium/Cerebro محتاج حد يكمّل في متصفح البوت (amzhunter cerebro-export)" "$out"
-    f="$T/kw-$(slug "$p")"; n=$(cat "$f" 2>/dev/null || echo 0)
-    if [ $rc -ne 0 ] && [ "$n" -lt 2 ]; then echo $((n + 1)) > "$f"; continue; fi   # 3 tries, then without them
-    rm -f "$f"; db kw-import "$p" "$(sed -n 's/^CSV \([^ ]*\) .*/\1/p' <<< "$out" | tail -1)" >/dev/null
-  done <<< "$(db to-kw)"
   while [ $SECONDS -lt $DEADLINE ]; do   # niche after niche while amzdb hands one out (2026-12-07: to speed the search up)
     out=$(bash "$S/amz-cerebro-pre.sh" 2>&1)
+    grep -q '^WAIT' <<< "$out" && { rest_cerebro "$out"; break; }
     if ! grep -q '"wakeAgent": false' <<< "$out"; then
       n=$(sed -n 's/^NICHE: //p' <<< "$out" | head -1)
       [ -n "$n" ] && db niche-fail "$n" "$(tail -c 150 <<< "$out" | tr '\n' ' ')" >/dev/null   # back to the queue; failed after 3 tries

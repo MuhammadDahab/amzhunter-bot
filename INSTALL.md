@@ -62,6 +62,7 @@ Talk to the customer in their own language; for an Arabic speaker, use Egyptian 
 | Price | $15 to $300 (a cheaper product passes only with almost no competition and a clear profit) |
 | Shipping cost | at most 20% of the price (by the larger of the real and the size weight); no fixed weight cap |
 | Never | brands, food or drink, anything with an expiry date, restricted items |
+| Cerebro searches (by keyword or by ASIN) | at most 50 in any 24 hours (`CEREBRO_PER_DAY` in the environment); each one is read whole |
 
 The constants are at the top of `amzhunter/amzdb.py`:
 
@@ -69,7 +70,7 @@ The constants are at the top of `amzhunter/amzdb.py`:
 - `MAX_COMPETITORS`, `FEW_COMPETITORS`, `SV_FOR_MORE`
 - `PRICE_MIN`, `SHIP_SHARE_MAX`
 
-If the customer wants the search volume range or Title Density changed, also change the Cerebro filters in `tools/cerebro-export.js` so they match.
+The Cerebro search itself reads every keyword with any search volume, so a changed number needs no change in `tools/cerebro-export.js`.
 
 ## 2. Programs
 

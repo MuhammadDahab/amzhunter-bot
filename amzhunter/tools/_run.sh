@@ -1,6 +1,6 @@
 #!/bin/bash
 # _run.sh <tool> '<args json>' : شغّل common.js + <tool>.js جوه ego-browser (أو Chromium)، واطبع سطر النتيجة بس، وحوّله لـ exit code
-# 0 = OK/CSV/SERP/IMAGES ، 2 = HUMAN ، 1 = ERROR
+# 0 = OK/CSV/SERP/IMAGES ، 2 = HUMAN ، 3 = WAIT (تستنى، مش عطل) ، 1 = ERROR
 export PATH=$HOME/.local/bin:/opt/homebrew/bin:$PATH
 A=$HOME/amzhunter; T=$A/tools; S=$A/state; tool=$1
 mkdir -p "$S"
@@ -10,6 +10,12 @@ mkdir -p "$S"
 lock=$S/${LOCK:-$tool}.lock
 for _ in $(seq 600); do mkdir "$lock" 2>/dev/null && break; sleep 1; done
 trap 'rmdir "$lock" 2>/dev/null' EXIT
+
+# الأونر (2026-12-15): بحث Cerebro (كلمة أو ASIN) بس لو لسه فيه رصيد من الـ 50 في آخر 24 ساعة (tools/cerebro-left.sh)
+case $tool in cerebro-export|cerebro-asin)
+  read -r left free < <("$T/cerebro-left.sh")
+  [ "${left:-0}" -gt 0 ] || { echo "WAIT: ${CEREBRO_PER_DAY:-50} Cerebro searches in the last 24 hours, the next at until=$free"; exit 3; } ;;
+esac
 
 printf '%s' "$2" > "$S/args-$tool.json"
 log=$S/last-$tool.log
@@ -22,7 +28,7 @@ else
   cat "$T/common.js" "$hk" "$js" | node "$T/chromium.mjs" >"$log" 2>&1
 fi
 
-line=$(grep -E '^(OK( |$)|CSV |SERP |IMAGES |HUMAN: |ERROR: )' "$log" | tail -1)
+line=$(grep -E '^(OK( |$)|CSV |SERP |IMAGES |HUMAN: |WAIT: |ERROR: )' "$log" | tail -1)
 if [ -z "$line" ]; then
   if grep -q 'complete the onboarding' "$log"; then
     line='HUMAN: finish the ego lite first-run onboarding window on the Mac, then rerun'
@@ -32,4 +38,4 @@ if [ -z "$line" ]; then
 fi
 case $line in CSV*) grep '^TOTAL ' "$log" | tail -1 ;; esac   # cerebro-export: TOTAL قبل سطر CSV
 echo "$line"
-case $line in HUMAN:*) exit 2 ;; ERROR:*) exit 1 ;; *) exit 0 ;; esac
+case $line in HUMAN:*) exit 2 ;; WAIT:*) exit 3 ;; ERROR:*) exit 1 ;; *) exit 0 ;; esac

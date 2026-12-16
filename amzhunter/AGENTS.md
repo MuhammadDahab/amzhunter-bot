@@ -8,6 +8,16 @@ Amazon US, so a new listing can reach page 1 at launch.
 - A phrase has 2+ words and describes one product ("8 ball bean bag"), never a category
   ("phone accessories", "xiaomi phones"): a broad phrase shows mixed products and won't convert.
 - No brand, trademark, licensed or otherwise protected words, and no protected or restricted products.
+- **At most 50 Cerebro searches (by keyword or by ASIN) in any 24 hours** (owner, 2026-12-15: the Diamond plan's
+  uses ran out after ~370 in one day, 264 of them the bot's). So every search is used whole: the bot reads every keyword
+  of a niche's table that has any search volume (Cerebro filter Search Volume 1 and up only) and keeps them all with
+  their numbers; the rules below are applied in `amzdb.py`, and the kept rows are the source of other names, so no
+  Cerebro search is made just for one phrase. Each search Helium accepts is a line in `state/cerebro-searches.log`;
+  `tools/cerebro-left.sh` counts the last 24 hours (a rolling day holds whatever hour Helium resets, about 10:00 Cairo
+  time) and `_run.sh` refuses the 51st with `WAIT` (exit 3): no niche is claimed, the cerebro role rests until
+  `state/pause-cerebro`. Helium's own "Not enough uses" (403 `rta-7017`, nothing shown on the page) is a `WAIT` too
+  (an hour's rest), never "needs a person". The search volume chart (`sv-history.sh`) is not a Cerebro search: it
+  does not appear in Helium's search history and is outside the 50. `CEREBRO_PER_DAY` in the environment changes 50.
 - Cerebro numbers: Search Volume above 800 and at most 40,000; Title Density below 2 and Competing Products below 1,000
   (was Title Density below 10 until 2026-12-07; the owner asked to speed the search up, and since the strict count of
   2026-12-05, 241 Amazon checks at Title Density 2-9 and 61 at 1,000+ competing gave no winner).
@@ -65,10 +75,11 @@ Amazon US, so a new listing can reach page 1 at launch.
   of the product: from Amazon, or from the web (Bing/Google images, eBay, Pinterest) when Amazon has none.
 - Other names (owner, 2026-12-06, the sources 2026-12-08): a product also sells under other keywords, so a would-be
   winner (after its second read) waits as `names` while the candidates come in: Cerebro reverse ASIN of its competitors
-  (the first 5 organic results when it has none); for a phrase of one or two words, Cerebro on the phrase itself
-  (`cerebro-keywords.sh`, any search volume); for three words or more, Amazon's search suggestions for its shorter
+  (the first 5 organic results when it has none); for three words or more, Amazon's search suggestions for its shorter
   endings, fewest words first (`amazon-suggest.sh`: "tape dispenser", "shaped tape dispenser"; a two-word phrase gets none,
-  its suggestions only add words); and the Cerebro rows already in the database that hold its words. A strong model
+  its suggestions only add words); and the Cerebro rows already in the database that hold its words (every niche's
+  whole table since 2026-12-15; until then a two-word phrase also got a Cerebro search of its own, `cerebro-keywords.sh`,
+  removed to stay within the 50 a day). A strong model
   (the NAMES chain: Opus, Sol, Kimi) keeps only the keywords that describe this very product and adds the names it
   knows shoppers type (owner 2026-12-07: never broader keywords like "tape dispenser" or "cat decor" for "cat shaped
   tape dispenser", no brand, franchise or game title). Every name then gets its Helium search history (sv-history.sh) and is
@@ -135,7 +146,7 @@ Every model step is one direct call, `tools/amz-ask.sh <provider> <model> <promp
 copied the task into `delegate_task` calls; DeepSeek garbled them (538 tasks in one call) and a stuck task waited 30 min.
 A failed call pauses that model only (see Models); detail in `state/models.log`; a reply with no JSON is tried again next run.
 
-1. Cerebro (amz-cerebro): claim the next niche, read its filtered table (never Export), import it (seeds first,
+1. Cerebro (amz-cerebro): while searches are left of the 50 a day, claim the next niche, read its whole table (never Export), import it (seeds first,
    then mined niches by lowest Cerebro competition).
 2. JUDGE (see Models): one product? brand / IP / food or drink / expiry / heavy / restricted / over $300? seasonal? Names each
    phrase's niche. 25 phrases a call, 8 lanes side by side (`JUDGE_LANES`), each lane's calls one after another and saved as each
@@ -189,7 +200,7 @@ the cards and, when a person must act (Helium, the network, Telegram, database),
   session, its pages and the calls the page itself makes (sv-history.sh).
 - `~/amzhunter/tools/helium-ensure.sh` → `OK account=<account_name> id=<account_id> plan=Diamond` (signs in and
   switches to the account in `.secrets/helium.json` when needed)
-- `~/amzhunter/tools/cerebro-export.sh "<niche>"` → `TOTAL <n>` + `CSV <path> rows=<n>` (reads the filtered table from the page; never use Cerebro's Export)
+- `~/amzhunter/tools/cerebro-export.sh "<niche>"` → `TOTAL <n>` + `CSV <path> rows=<n>` (reads every keyword with any search volume from the page; never use Cerebro's Export; `WAIT ...` exit 3 = no search made)
 - `~/amzhunter/tools/sv-history.sh "<phrase>" ["<phrase>" ...]` → `OK <json> n=<k>`: `{phrase: [{month:"YYYY-MM", sv:N}]}`, the
   month's mean of Helium's weekly chart points; a keyword Helium has no chart for = `[]` (ego space `amzhunter sv-history`)
 - `~/amzhunter/tools/cerebro-asin.sh "<ASIN,ASIN,...>" [min_sv] [max_rows]` → `TOTAL <n>` + `CSV <path> rows=<n>`
@@ -206,8 +217,7 @@ the cards and, when a person must act (Helium, the network, Telegram, database),
 - `~/amzhunter/tools/product-image.sh "<phrase>"` → `IMAGES <json> candidates=<n> shots=<m>` (photos of the product outside Amazon:
   Bing Images, then Google Images, then eBay; top 12 badged 1..12 in `~/amzhunter/images/<slug>-web-N.png`; JSON
   `{phrase, engine, candidates:[{n,img,page,title}], shots}` at `~/amzhunter/images/<slug>-web.json`)
-- `~/amzhunter/tools/cerebro-keywords.sh "<phrase>"` → `TOTAL <n>` + `CSV <path> rows=<n>` (Cerebro on the phrase itself,
-  search volume 1 and up, 2 pages; same ego space and lock as cerebro-export)
+- `~/amzhunter/tools/cerebro-left.sh` → `<Cerebro searches left> <epoch the next is free>` (the 50 in any 24 hours)
 - `~/amzhunter/tools/amazon-suggest.sh "<prefix>"` → Amazon US search suggestions, one a line
 - `~/amzhunter/tools/fetch-image.sh <url> <out-file>` → `IMAGE <file>` (one image, max 10 MB / 30 s, `AMZ_CURL_OPTS` from `config/network.env` if set, checked to be
   an image; webp/avif become `.jpg`, so use the printed path) or `ERROR: ...` with exit 1

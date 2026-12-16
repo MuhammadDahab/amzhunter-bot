@@ -113,7 +113,7 @@ test "$(asked Competitors)" = 4                                    # each page r
 # Amazon searches the top ones -> Sol reads them; the sellers are counted once each (by ASIN)
 echo '{"items":[{"phrase":"fish birdhouse","same":["trout birdhouse"],"related":["fish birdhouse for kids"]}]}' > $HOME/ans/names-fish-birdhouse.json
 test "$($CEREBRO)" = "$Q"; grep -qx "fish-birdhouse-1" $HOME/asin-asked; test "$(grep -c . $HOME/asin-asked)" = 2
-grep -qx "fish birdhouse" $HOME/kw-asked; test ! -e $HOME/suggest-asked   # two words: Cerebro on the phrase, no suggestions
+test ! -e $HOME/kw-asked; test ! -e $HOME/suggest-asked   # two words: our own Cerebro rows, no search of its own (owner, 2026-12-15)
 test "$($JUDGE)" = "$Q"; test "$(asked "You list|claude-main opus|fish birdhouse")" = 1; test "$(asked "You list")" = 2   # a strong model
 $D seen "duck birdhouse" | grep -q "'status': 'pass'"                # no other name to search
 test "$($AMAZON)" = "$Q"; grep -qx "trout birdhouse" $HOME/searched; grep -q "for kids" $HOME/searched && exit 1   # related: listed only
@@ -208,8 +208,23 @@ test "$($HUNTER)" = "$Q"; test -e $A/state/hunter-wait; rm $HOME/fail
 $D seed jar >/dev/null                                             # a failing Cerebro pull: never a message; failed after 3
 for i in 1 2 3 4; do test "$($CEREBRO)" = "$Q"; done
 $D seen jar | grep -q "niche: failed"
-# a person must act: the script itself sends one alert (the jobs deliver nothing), at most once an hour
-$D seed lock >/dev/null; test "$($CEREBRO)" = "$Q"; test "$(grep -c '^alert' $A/tg.py.sent)" = 2   # the 1st: Claude login
-test "$($CEREBRO)" = "$Q"; test "$(grep -c '^alert' $A/tg.py.sent)" = 2
+# Helium "needs a person": written to alerts.log only, never to the group (owner)
+$D seed lock >/dev/null; test "$($CEREBRO)" = "$Q"; test "$(grep -c '^alert' $A/tg.py.sent)" = 1   # the 1st: Claude login
 grep -q "Helium/Cerebro" $A/state/alerts.log
+$D drop lock >/dev/null
+
+# at most 50 Cerebro searches in any 24 hours (owner, 2026-12-15): _run.sh refuses the 51st before any browser
+cp $SRC/tools/_run.sh $SRC/tools/cerebro-left.sh $A/tools/; cp $SRC/scripts/amz-cerebro-pre.sh $S/; L=$A/state/cerebro-searches.log
+now=$(date +%s); echo "$((now - 90000)) keyword old" > $L; for i in $(seq 49); do echo "$((now - 3600 + i)) keyword k$i" >> $L; done
+read -r left free < <(bash $A/tools/cerebro-left.sh); test "$left" = 1   # the line a day old is not counted
+echo "$((now - 10)) asin B0X" >> $L; read -r left free < <(bash $A/tools/cerebro-left.sh); test "$left" = 0; test "$free" = $((now - 3600 + 1 + 86400))
+set +e; out=$(bash $A/tools/_run.sh cerebro-asin '{}'); rc=$?; set -e
+test $rc = 3; [[ $out == "WAIT: 50 Cerebro searches in the last 24 hours, the next at until=$free" ]]; test ! -e $A/state/args-cerebro-asin.json
+printf '#!/bin/bash\necho "$1" >> $HOME/export-asked; echo "WAIT: no uses until=%s"; exit 3\n' $((now + 999)) > $A/tools/cerebro-export.sh; chmod +x $A/tools/cerebro-export.sh
+$D seed gnu >/dev/null; test "$($CEREBRO)" = "$Q"; test ! -e $HOME/export-asked   # the 50 are made: no niche is claimed
+$D seen gnu | grep -q "niche: queued"
+: > $L; test "$($CEREBRO)" = "$Q"; grep -qx gnu $HOME/export-asked              # a WAIT from the tool: back to the queue, no attempt
+$D seen gnu | grep -q "niche: queued"
+test "$(python3 -c 'import os,sqlite3; print(sqlite3.connect(os.path.expanduser("~/amzhunter/data/amzhunter.db")).execute("SELECT attempts FROM niches WHERE name=?", ("gnu",)).fetchone()[0])')" = 0
+test "$(cat $A/state/pause-cerebro)" = $((now + 999)); test "$($CEREBRO)" = "$Q"; test "$(grep -c . $HOME/export-asked)" = 1   # resting
 echo STEP OK

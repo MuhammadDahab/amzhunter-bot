@@ -5,7 +5,23 @@ const ROOT = `${process.env.HOME}/amzhunter`;
 class Done extends Error {}
 const human = (msg) => { throw new Done("HUMAN: " + msg); };
 const fail = (msg) => { throw new Done("ERROR: " + msg); };
+const rest = (msg) => { throw new Done("WAIT: " + msg); };   // مش عطل: الأداة تستنى (exit 3 في _run.sh)
 const oneLine = (s) => String(s ?? "").replace(/\s+/g, " ").trim().slice(0, 300);
+
+// الأونر (2026-12-15): البوت مايعديش CEREBRO_PER_DAY (50) بحث Cerebro في أي 24 ساعة. كل بحث Helium قبله بيتسجل هنا،
+// وtools/cerebro-left.sh بيعدّهم قبل أي بحث جديد
+const searched = (what) => fs.appendFile(`${ROOT}/state/cerebro-searches.log`, `${Math.floor(Date.now() / 1000)} ${what}\n`);
+// لما رصيد Cerebro يخلص Helium بيرد 403 "Not enough uses." (rta-7017) ومابيكتبش حاجة على الصفحة (2026-12-15):
+// بنراقب ردود الصفحة نفسها قبل الضغط على Get Keywords، وwindow.__amzNoUses بيبقى true
+const watchUses = (page) => page.evaluate(() => {
+  const hit = (t) => { if (/rta-7017|Not enough uses/.test(t)) window.__amzNoUses = true; };
+  const f = window.fetch;
+  window.fetch = async (...a) => { const r = await f(...a); r.clone().text().then(hit, () => {}); return r; };
+  const send = XMLHttpRequest.prototype.send;
+  XMLHttpRequest.prototype.send = function (...a) { this.addEventListener("loadend", () => hit(String(this.responseText))); return send.apply(this, a); };
+});
+const noUses = async (page) => (await page.evaluate(() => window.__amzNoUses === true).catch(() => false)) &&
+  rest("Helium's Cerebro uses are spent (403 Not enough uses)");
 
 // space واحد ثابت لكل أداة: رقمه في state/<tool>.space، ويترجع بنفس نمط "Starting a reply"
 async function openSpace(tool) {
@@ -192,7 +208,7 @@ async function unstick(page, goal) {
 async function withHelp(page, goal, step, times = 3) {
   for (let i = 0; ; i++) {
     try { return await step(); } catch (e) {
-      if ((e instanceof Done && e.message.startsWith("HUMAN")) || i >= times || !(await unstick(page, goal))) throw e;
+      if ((e instanceof Done && /^(HUMAN|WAIT)/.test(e.message)) || i >= times || !(await unstick(page, goal))) throw e;
     }
   }
 }

@@ -418,6 +418,12 @@ def cap_judge(con, niche):
     return len(extra)
 
 
+def cmd_requeue(con, niche):
+    """A niche claimed but not searched (the day's Cerebro searches are made): back to the queue, no attempt counted."""
+    cur = con.execute("UPDATE niches SET status='queued' WHERE name=? AND status='pulling'", (norm(niche),))
+    print(("requeued " if cur.rowcount else "not pulling ") + norm(niche))
+
+
 def cmd_niche_fail(con, niche, reason):
     niche = norm(niche)
     con.execute("UPDATE niches SET attempts=attempts+1, note=?, "
@@ -747,21 +753,9 @@ def read_keywords(path):
 def suggest_queries(phrase):
     """Amazon search-suggestion prefixes for a phrase of three words or more: its shorter endings, fewest words first
     ('cute cat shaped tape dispenser' -> 'tape dispenser', 'shaped tape dispenser', 'cat shaped tape dispenser').
-    A two-word phrase gets none: its suggestions only add words (owner, 2026-12-08); Cerebro on it is used instead."""
+    A two-word phrase gets none: its suggestions only add words (owner, 2026-12-08); our own Cerebro rows cover it."""
     w = phrase.split()
     return [" ".join(w[-k:]) for k in range(2, len(w))][:3]
-
-
-def cmd_to_kw(con):
-    """Would-be winners of one or two words waiting for Cerebro's own keywords of the phrase: one a line."""
-    for (p,) in con.execute("SELECT phrase FROM phrases WHERE status='names' AND kw_csv IS NULL ORDER BY checked_at").fetchall():
-        if len(p.split()) <= 2:
-            print(p)
-
-
-def cmd_kw_import(con, phrase, path):
-    """Cerebro's keywords for the phrase itself ('' = Cerebro failed 3 times: the names go on without them)."""
-    con.execute("UPDATE phrases SET kw_csv=? WHERE phrase=? AND status='names'", (path or "", norm(phrase)))
 
 
 def cmd_to_suggest(con):
@@ -779,8 +773,9 @@ def cmd_suggest_apply(con, phrase, src):
 
 
 def name_candidates(con, r):
-    """{keyword: search volume or None} offered to the names model: the competitors' reverse ASIN, Cerebro on the
-    phrase itself (two words), our own Cerebro rows with its words, and Amazon's suggestions (3+ words, no number)."""
+    """{keyword: search volume or None} offered to the names model: the competitors' reverse ASIN, our own Cerebro rows
+    with its words (every niche's whole table), and Amazon's suggestions (3+ words, no number). kw_csv: Cerebro on the
+    phrase itself, made until 2026-12-15 only."""
     kw = dict(db_keywords(con, r["phrase"]))
     kw.update(read_keywords(r["kw_csv"]))
     kw.update(read_keywords(r["asin_csv"]))
@@ -791,12 +786,13 @@ def name_candidates(con, r):
 
 
 def cmd_to_names(con, limit):
-    """Would-be winners with every candidate source in (reverse ASIN; Cerebro on the phrase for two words, Amazon's
-    suggestions for three or more): JSON [{phrase, product, titles, keywords: [[keyword, sv or null]]}]."""
+    """Would-be winners with every candidate source in (reverse ASIN; Amazon's suggestions for three words or more; a
+    two-word phrase has our own Cerebro rows, no search of its own since 2026-12-15):
+    JSON [{phrase, product, titles, keywords: [[keyword, sv or null]]}]."""
     out = []
     for r in con.execute("SELECT * FROM phrases WHERE status='names' AND asin_csv IS NOT NULL AND names_at IS NULL "
                          "ORDER BY checked_at").fetchall():
-        if len(out) >= limit or (r["kw_csv"] if len(r["phrase"].split()) <= 2 else r["suggest"]) is None:
+        if len(out) >= limit or (len(r["phrase"].split()) > 2 and r["suggest"] is None):
             continue
         try:
             titles = [(x.get("title") or "")[:200] for x in organic(r["serp_file"]) if int(x.get("pos", -1)) in picked_of(r)]
@@ -1024,6 +1020,7 @@ USAGE = """commands:
   next-niche                    claim the next niche to pull (prints nothing when busy / backlog full / empty)
   import NICHE CSV [TOTAL]      load the rows read from Cerebro and apply the number rules (TOTAL = Cerebro's keyword count)
   niche-fail NICHE REASON       put a niche back in the queue (failed after 3 tries)
+  requeue NICHE                 a claimed niche back in the queue with no attempt counted (no search was made)
   drop NICHE...                 never search these niches (their waiting phrases become skip)
   to-judge [LIMIT]              JSON list of phrases waiting for the judge
   judge FILE|-                  apply {"items":[{"phrase","ok","reason"}]}
@@ -1042,8 +1039,6 @@ USAGE = """commands:
   review-fail PHRASE REASON     the final review takes a passing phrase out
   to-asin                       would-be winners waiting for Cerebro's reverse-ASIN list: phrase<TAB>ASIN,...
   asin-import PHRASE CSV        that list ('' = none: the names model gets the competitors' titles only)
-  to-kw                         would-be winners of 1-2 words waiting for Cerebro's keywords of the phrase itself
-  kw-import PHRASE CSV          those keywords ('' = none)
   to-suggest                    would-be winners of 3+ words waiting for Amazon's suggestions: phrase<TAB>prefix|prefix
   suggest-apply PHRASE FILE|-   those suggestions, a JSON list of strings
   to-names [LIMIT]              JSON for the names model: phrase, product, competitor titles, keywords [[keyword, sv]]
@@ -1071,6 +1066,8 @@ def main(argv):
             cmd_drop(con, args)
         elif cmd == "niche-fail":
             cmd_niche_fail(con, args[0], " ".join(args[1:]))
+        elif cmd == "requeue":
+            cmd_requeue(con, args[0])
         elif cmd == "to-judge":
             cmd_to_judge(con, int(args[0]) if args else 60)
         elif cmd == "judge":
@@ -1103,10 +1100,6 @@ def main(argv):
             cmd_to_asin(con)
         elif cmd == "asin-import":
             cmd_asin_import(con, args[0], args[1] if len(args) > 1 else "")
-        elif cmd == "to-kw":
-            cmd_to_kw(con)
-        elif cmd == "kw-import":
-            cmd_kw_import(con, args[0], args[1] if len(args) > 1 else "")
         elif cmd == "to-suggest":
             cmd_to_suggest(con)
         elif cmd == "suggest-apply":

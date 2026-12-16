@@ -19,6 +19,7 @@ CSV
 $D seed birdhouse jar
 test "$($D next-niche)" = "birdhouse"
 test -z "$($D next-niche)"            # one at a time
+$D requeue birdhouse | grep -q "^requeued birdhouse"; test "$($D next-niche)" = "birdhouse"   # no search made: back, no attempt
 $D import birdhouse $HOME/c.csv | tee /dev/stderr | grep -q "candidates=2"
 fill
 $D to-judge | grep -q "locking birdhouse post mount"
@@ -160,7 +161,7 @@ $D to-asin | grep -qx "$(printf 'glass birdhouse lid\tglass1')"
 printf 'Keyword Phrase,Search Volume,Cerebro IQ Score\nglass birdhouse lid,900,1\nglass birdhouse lid large,"5,000",1\nbird house glass lid,"3,000",1\nnestbox cover,2000,1\nbird box cover,1500,1\nbirdhouse,90000,1\ntiny glass lid,50,1\n' > $HOME/r5.csv
 $D asin-import "glass birdhouse lid" $HOME/r5.csv; $D asin-import "brass birdhouse lid" ""; $D asin-import "iron birdhouse lid" ""
 test "$($D to-names)" = "[]"   # three words: it waits for Amazon's suggestions too (owner, 2026-12-08)
-$D to-suggest | grep -qx "$(printf 'glass birdhouse lid\tbirdhouse lid')"; test -z "$($D to-kw)"   # never Cerebro on a 3-word phrase
+$D to-suggest | grep -qx "$(printf 'glass birdhouse lid\tbirdhouse lid')"
 echo '["Birdhouse Lid Cover", "glass birdhouse lid"]' | $D suggest-apply "glass birdhouse lid" -
 for p in brass iron; do echo '[]' | $D suggest-apply "$p birdhouse lid" -; done; test -z "$($D to-suggest)"
 $D to-names | python3 -c 'import json,sys; d = {x["phrase"]: x for x in json.load(sys.stdin)}; g = d["glass birdhouse lid"]
