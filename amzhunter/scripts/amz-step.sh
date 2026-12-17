@@ -383,12 +383,19 @@ cerebro)  # first the reverse-ASIN keywords of every would-be winner (it waits o
   lock; browser_up; DEADLINE=$((SECONDS + 2400))
   while IFS=$'\t' read -r p asins; do
     [ -n "$p" ] || continue
+    # two phrases of one product share their competitors: one Cerebro search a day serves both (2026-12-17: the same
+    # two ASINs were searched twice, 18 s apart)
+    csv=$(awk -F'\t' -v a="$asins" -v from=$(($(date +%s) - 86400)) '$1 > from && $2 == a { f = $3 } END { print f }' \
+      "$A/state/asin-csv.tsv" 2>/dev/null)
+    if [ -n "$csv" ] && [ -f "$csv" ]; then db asin-import "$p" "$csv" >/dev/null; continue; fi
     out=$("$A/tools/cerebro-asin.sh" "$asins" 2>&1); rc=$?
     [ $rc -eq 3 ] && { rest_cerebro "$out"; quiet; }
     [ $rc -eq 2 ] && alert "Helium/Cerebro محتاج حد يكمّل في متصفح البوت (amzhunter cerebro-export)" "$out"
     f="$T/asin-$(slug "$p")"; n=$(cat "$f" 2>/dev/null || echo 0)
     if [ $rc -ne 0 ] && [ "$n" -lt 2 ]; then echo $((n + 1)) > "$f"; continue; fi   # 3 tries, then the titles only
-    rm -f "$f"; db asin-import "$p" "$(sed -n 's/^CSV \([^ ]*\) .*/\1/p' <<< "$out" | tail -1)" >/dev/null
+    rm -f "$f"; csv=$(sed -n 's/^CSV \([^ ]*\) .*/\1/p' <<< "$out" | tail -1)
+    [ -n "$csv" ] && printf '%s\t%s\t%s\n' "$(date +%s)" "$asins" "$csv" >> "$A/state/asin-csv.tsv"
+    db asin-import "$p" "$csv" >/dev/null
   done <<< "$(db to-asin)"
   while [ $SECONDS -lt $DEADLINE ]; do   # niche after niche while amzdb hands one out (2026-12-07: to speed the search up)
     out=$(bash "$S/amz-cerebro-pre.sh" 2>&1)

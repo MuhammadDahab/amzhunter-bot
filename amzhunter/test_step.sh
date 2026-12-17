@@ -113,6 +113,11 @@ test "$(asked Competitors)" = 4                                    # each page r
 # Amazon searches the top ones -> Sol reads them; the sellers are counted once each (by ASIN)
 echo '{"items":[{"phrase":"fish birdhouse","same":["trout birdhouse"],"related":["fish birdhouse for kids"]}]}' > $HOME/ans/names-fish-birdhouse.json
 test "$($CEREBRO)" = "$Q"; grep -qx "fish-birdhouse-1" $HOME/asin-asked; test "$(grep -c . $HOME/asin-asked)" = 2
+# the same competitors again within a day (two phrases of one product): their list is reused, no second search
+test "$(grep -c . $A/state/asin-csv.tsv)" = 2
+python3 -c 'import os,sqlite3; c=sqlite3.connect(os.path.expanduser("~/amzhunter/data/amzhunter.db")); c.execute("UPDATE phrases SET asin_csv=NULL WHERE phrase=?", ("fish birdhouse",)); c.commit()'
+test "$($CEREBRO)" = "$Q"; test "$(grep -c . $HOME/asin-asked)" = 2
+python3 -c 'import os,sqlite3; c=sqlite3.connect(os.path.expanduser("~/amzhunter/data/amzhunter.db")); print(c.execute("SELECT asin_csv FROM phrases WHERE phrase=?", ("fish birdhouse",)).fetchone()[0])' | grep -q "asin-fish-birdhouse-1.csv$"
 test ! -e $HOME/kw-asked; test ! -e $HOME/suggest-asked   # two words: our own Cerebro rows, no search of its own (owner, 2026-12-15)
 test "$($JUDGE)" = "$Q"; test "$(asked "You list|claude-main opus|fish birdhouse")" = 1; test "$(asked "You list")" = 2   # a strong model
 $D seen "duck birdhouse" | grep -q "'status': 'pass'"                # no other name to search
