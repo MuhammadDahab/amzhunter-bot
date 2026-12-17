@@ -101,9 +101,7 @@ await run("cerebro-asin", async (page, task, { asins, out, min_sv = 100, max_row
     const next = await page.evaluate(() => [...document.querySelectorAll('[data-testid="table-pagination"] a[aria-label="Next page"]')].pop()?.getAttribute("aria-disabled"));
     if (next !== "false" || want === 0 || rows.length >= limit) break;
     const first = rows[start]?.[0];
-    await page.click('[data-testid="table-pagination"] a[aria-label="Next page"] >> nth=-1', { label: "next page" });
-    await page.waitForFunction((f) => { const c = document.querySelector('[data-testid="table-row"] [data-testid="table-cell-phrase"]'); return c && c.innerText.replace(/\s+/g, " ").trim() !== f; }, first, { timeout: 30000 })
-      .catch(() => fail(`Cerebro table did not move to page ${pg + 1}`));
+    await nextPage(page, first, pg);
   }
   rows = rows.sort((a, b) => num(b[1]) - num(a[1])).slice(0, max_rows);
 

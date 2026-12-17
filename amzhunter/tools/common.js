@@ -212,3 +212,15 @@ async function withHelp(page, goal, step, times = 3) {
     }
   }
 }
+
+// جدول Cerebro للصفحة اللي بعدها. البحث اتعمل واتحسب خلاص، فلو الصفحة ماتحركتش موديل يشوف الشاشة ويحلها بدل ما الكلمة
+// ترجع الطابور ويتعمل لها بحث جديد (2026-12-16: كلمة وقفت عند صفحة 5 واتبحثت مرتين). first = أول كلمة في الصفحة دي
+async function nextPage(page, first, pg) {
+  const moved = (f) => { const c = document.querySelector('[data-testid="table-row"] [data-testid="table-cell-phrase"]');
+    return !!c && c.innerText.replace(/\s+/g, " ").trim() !== f; };
+  await withHelp(page, `Cerebro's keyword table showing page ${pg + 1} (the table's "Next page" arrow, nothing over the table)`, async () => {
+    if (!(await page.evaluate(moved, first)))   // الموديل ممكن يكون قلب الصفحة بنفسه
+      await page.click('[data-testid="table-pagination"] a[aria-label="Next page"] >> nth=-1', { label: "next page" });
+    await page.waitForFunction(moved, first, { timeout: 30000 }).catch(() => fail(`Cerebro table did not move to page ${pg + 1}`));
+  });
+}
