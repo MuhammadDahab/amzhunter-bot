@@ -221,6 +221,7 @@ async function nextPage(page, first, pg) {
   await withHelp(page, `Cerebro's keyword table showing page ${pg + 1} (the table's "Next page" arrow, nothing over the table)`, async () => {
     if (!(await page.evaluate(moved, first)))   // الموديل ممكن يكون قلب الصفحة بنفسه
       await page.click('[data-testid="table-pagination"] a[aria-label="Next page"] >> nth=-1', { label: "next page" });
-    await page.waitForFunction(moved, first, { timeout: 30000 }).catch(() => fail(`Cerebro table did not move to page ${pg + 1}`));
+    // 60 s: a slow page is waited for here, not by a model looking at loading placeholders (2026-12-17)
+    await page.waitForFunction(moved, first, { timeout: 60000 }).catch(() => fail(`Cerebro table did not move to page ${pg + 1}`));
   });
 }

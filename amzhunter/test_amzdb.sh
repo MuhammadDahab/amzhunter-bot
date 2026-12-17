@@ -267,5 +267,12 @@ $D seen "fart ring box" | grep -q "'status': 'names'"
 python3 -c 'import os,sqlite3,json; c=sqlite3.connect(os.path.expanduser("~/amzhunter/data/amzhunter.db"))
 r=c.execute("SELECT search, asins, sv_avg FROM names WHERE phrase=? AND name=?", ("fart ring box", "farting ring box")).fetchone()
 assert r[0] == 1 and json.loads(r[1]) == ["R1", "R2"] and r[2] == 950, r'
+# Claude's weekly limit names a day "at" a time: read it, not the 1-hour default (2026-12-17)
+python3 -I -c 'import ast, datetime, re, sys, time
+f = [n for n in ast.parse(open(sys.argv[1]).read()).body if getattr(n, "name", "") == "claude_reset_seconds"][0]
+ns = {"re": re, "time": time, "datetime": datetime}; exec(compile(ast.Module([f], []), "amz-ask", "exec"), ns)
+r = ns["claude_reset_seconds"]
+assert r("You have hit your weekly limit · resets Dec 19 at 12am (Africa/Cairo)") > 3600
+assert r("resets Dec 9, 3am") > 3600 and r("no time here") == 3600' $PWD/tools/amz-ask.py
 $D stats
 echo ALL OK

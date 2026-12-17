@@ -14,11 +14,12 @@ images = [(mimetypes.guess_type(p)[0] or "image/png", base64.b64encode(open(p, "
 
 def claude_reset_seconds(text):
     """Seconds until a Claude usage limit resets, from Claude Code's message: 'limit reached|<epoch>' or
-    'resets 10pm' / 'resets 10:30pm (Africa/Cairo)' / 'resets Dec 9, 3am'; 3600 when it names no time."""
+    'resets 10pm' / 'resets 10:30pm (Africa/Cairo)' / 'resets Dec 9, 3am' / 'resets Dec 19 at 12am' (the weekly limit,
+    2026-12-17: unread, it was tried again every hour for two days); 3600 when it names no time."""
     m = re.search(r"\|(\d{10})", text)
     if m:
         return max(60, int(m.group(1)) - int(time.time()))
-    m = re.search(r"resets\s+(?:([A-Z][a-z]{2}) (\d{1,2}),?\s+)?(\d{1,2})(?::(\d{2}))?\s*([ap]m)", text, re.I)
+    m = re.search(r"resets\s+(?:([A-Z][a-z]{2}) (\d{1,2}),?\s+(?:at\s+)?)?(\d{1,2})(?::(\d{2}))?\s*([ap]m)", text, re.I)
     if not m:
         return 3600
     now = datetime.datetime.now()
