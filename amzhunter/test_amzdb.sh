@@ -249,5 +249,23 @@ python3 -I -c 'import sys; sys.path.insert(0, sys.argv[1]); from amzdb import sv
 r = dict(sv=900, sv_avg=1636, sv_all=1796, sv_year=1636)
 assert sv_lines(r) == ["متوسط السيرش فوليوم السنة دي: 1,636", "متوسط السيرش فوليوم من أول ما بدأ: 1,796"]
 assert sv_lines(dict(r, sv_year=None)) == ["متوسط السيرش فوليوم من أول ما بدأ: 1,796"]' $PWD
+# two phrases of one niche with the same product photo are one product (2026-12-17): the later one is an other name
+# of the first, its sellers counted there, and makes no card of its own
+printf 'Keyword Phrase,Search Volume,Title Density,Competing Products\nfart ring box,900,1,10\nfarting ring box,950,1,10\n' > $HOME/c9.csv
+$D seed "ring box" >/dev/null; $D import "ring box" $HOME/c9.csv >/dev/null; fill
+$D to-judge | python3 -c 'import sys,json; print(json.dumps({"items":[{"phrase":p,"ok":True,"reason":"","niche":""} for p in json.load(sys.stdin)]}))' | $D judge - >/dev/null
+fill
+printf '{"results":[{"pos":1,"asin":"R1","title":"Fart ring box","price":"$20.00","img":"http://x/r1.jpg"},{"pos":2,"asin":"R2","title":"Ring box prank","price":"$22.00","img":"http://x/r2.jpg"}]}' > $HOME/s-ring.json
+for p in "fart ring box" "farting ring box"; do
+  printf '%s\t%s\n' "$p" $HOME/s-ring.json > $HOME/b-ring.tsv
+  ring() { echo "{\"items\":[{\"phrase\":\"$p\",\"positions\":[1,2],\"image_pos\":1,\"price\":20,\"unit_cost\":3,\"fba_fee\":3,\"weight_kg\":0.3,\"size_cm\":[10,10,5]}]}"; }
+  ring | $D serp-apply $HOME/b-ring.tsv --hold | grep -q "^CHECK"; ring | $D serp-apply $HOME/b-ring.tsv --hold > $HOME/o9
+done
+grep -q "^TWIN farting ring box = fart ring box" $HOME/o9
+$D seen "farting ring box" | grep -q "'status': 'fail', 'reason': 'same product as fart ring box'"
+$D seen "fart ring box" | grep -q "'status': 'names'"
+python3 -c 'import os,sqlite3,json; c=sqlite3.connect(os.path.expanduser("~/amzhunter/data/amzhunter.db"))
+r=c.execute("SELECT search, asins, sv_avg FROM names WHERE phrase=? AND name=?", ("fart ring box", "farting ring box")).fetchone()
+assert r[0] == 1 and json.loads(r[1]) == ["R1", "R2"] and r[2] == 950, r'
 $D stats
 echo ALL OK

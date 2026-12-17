@@ -639,6 +639,8 @@ def cmd_serp(con, phrase, path, product_arg, a=None, hold=False):
                  img, ",".join(str(x) for x in sorted(picked)), ship_kg, phrase))
     print("%s %s competitors=%d title_hits=%d organic=%d score=%d%s" % (
         status.upper(), phrase, product_hits, title_hits, len(organic), s, " (%s)" % why if why else ""))
+    if status == "names" and merge_twin(con, phrase):
+        return
     if status == "pass":   # the shell fetches this photo (or searches outside Amazon when there is none)
         print("IMG\t%s\t%s" % (phrase, img))
 
@@ -900,6 +902,30 @@ def names_done(con, phrase, force=False):
     con.execute("UPDATE phrases SET status=?, reason=?, product_hits=?, score=? WHERE phrase=?",
                 (status, "; ".join(x for x in (why, note) if x), hits, score(sv_of(row), row["td"], row["sales"], hits), phrase))
     print("%s %s competitors=%d (phrase %d, %d other names)" % (status.upper(), phrase, hits, row["product_hits"] or 0, len(read)))
+    if status in ("pass", "seasonal"):
+        merge_twin(con, phrase)
+
+
+def merge_twin(con, phrase):
+    """Two phrases of one niche whose cards show the same product photo are one product (2026-12-17: the group got
+    three products as two cards each, and both phrases paid for their own other names): the later one becomes an
+    other name of the first, its sellers counted there, with no card and no other names of its own."""
+    r = con.execute("SELECT * FROM phrases WHERE phrase=?", (phrase,)).fetchone()
+    if not r or not r["img_url"]:
+        return False
+    k = con.execute("SELECT phrase FROM phrases WHERE niche=? AND img_url=? AND phrase!=? AND status IN ('names','pass','seasonal') "
+                    "ORDER BY checked_at, phrase LIMIT 1", (r["niche"], r["img_url"], phrase)).fetchone()
+    if not k:
+        return False
+    try:
+        keys = sorted({akey(x) for x in organic(r["serp_file"]) if int(x.get("pos", -1)) in picked_of(r)})
+    except (OSError, ValueError, TypeError):
+        keys = []
+    con.execute("INSERT OR REPLACE INTO names(phrase, name, sv, search, asins, done_at, same, sv_avg, sv_since) "
+                "VALUES (?, ?, ?, 1, ?, ?, 1, ?, ?)", (k[0], phrase, r["sv"], json.dumps(keys), now(), r["sv_avg"], r["sv_since"]))
+    con.execute("UPDATE phrases SET status='fail', reason=? WHERE phrase=?", ("same product as " + k[0], phrase))
+    print("TWIN %s = %s" % (phrase, k[0]))
+    return True
 
 
 def names_stale(con):
