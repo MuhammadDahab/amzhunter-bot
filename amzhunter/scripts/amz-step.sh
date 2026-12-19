@@ -103,7 +103,12 @@ ask() {   # $1 = answer file, $2 = model chain, $3 = prompt file, then images. T
     # a spent window waits for its reset (else 15 min); a passing fault (a timeout, a network drop) only 2 min
     [ -n "$r" ] || grep -qiE "429|usage.limit|rate.limit|quota|resets" "$out.err" || r=60
     if grep -qiE "not logged in|/login|oauth token|authentication_error" "$out.err"; then
-      r=3600; notify "حساب Claude ${p#claude-} محتاج تسجيل دخول على جهاز البوت (CLAUDE_CONFIG_DIR=~/.claude-${p#claude-} claude)" "$(tail -c 300 "$out.err")"
+      r=3600
+      case $p in   # 2026-12-19: a revoked ChatGPT token was reported as a Claude login
+        claude-*) notify "حساب Claude ${p#claude-} محتاج تسجيل دخول على جهاز البوت (CLAUDE_CONFIG_DIR=~/.claude-${p#claude-} claude)" "$(tail -c 300 "$out.err")" ;;
+        *) notify "حساب $p محتاج تسجيل دخول على جهاز البوت:
+hermes -p amzhunter auth add $p --type oauth" "$(tail -c 300 "$out.err")" ;;
+      esac
     fi
     echo $(( $(date +%s) + ${r:-840} + 60 )) > "$(pause_file "$p" "$m")"
   done <<< "$(tr ';' '\n' <<< "$chain")"

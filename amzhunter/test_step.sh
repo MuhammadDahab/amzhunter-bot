@@ -198,6 +198,12 @@ $D seed emu >/dev/null; $CEREBRO >/dev/null; $JUDGE >/dev/null; $AMAZON >/dev/nu
 test "$($HUNTER)" = "$Q"; test "$(asked "Competitors =|openai-codex gpt-6.2-sol|emu birdhouse")" = 2   # second read falls to Sol
 grep -q "Claude main محتاج تسجيل دخول" $A/state/alerts.log; test "$(grep -c "^alert" $A/tg.py.sent)" = 1
 rm $HOME/login-claude-main $A/state/pause-*
+cp $A/tg.py.sent $HOME/sent.bak; touch $HOME/login-openai-codex; rm -f $A/state/last-alert   # a ChatGPT login names ChatGPT's own sign-in, not Claude's
+printf 'Keyword Phrase,Search Volume,Title Density,Competing Products\nlynx birdhouse,900,1,10\n' > $HOME/c.csv
+$D seed lynx >/dev/null; $CEREBRO >/dev/null; $JUDGE >/dev/null; $AMAZON >/dev/null; item "lynx birdhouse" 1 > $HOME/ans/lynx-birdhouse.json
+$HUNTER >/dev/null; grep -q "حساب openai-codex محتاج تسجيل دخول" $A/state/alerts.log; ! grep -q "Claude openai-codex" $A/state/alerts.log
+test "$(grep -c "^alert" $A/tg.py.sent)" = 2; mv $HOME/sent.bak $A/tg.py.sent   # the later checks count alerts from here
+rm $HOME/login-openai-codex $A/state/pause-*
 # a stalled reply is no spent window: that model rests 2 min, not until a reset
 printf 'Keyword Phrase,Search Volume,Title Density,Competing Products\nant birdhouse,900,1,10\n' > $HOME/c.csv
 $D seed ant >/dev/null; $CEREBRO >/dev/null; $JUDGE >/dev/null; $AMAZON >/dev/null; item "ant birdhouse" 0 > $HOME/ans/ant-birdhouse.json
