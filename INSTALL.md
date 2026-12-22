@@ -18,7 +18,7 @@ Talk to the customer in their own language; for an Arabic speaker, use Egyptian 
   - installing WSL2 and restarting Windows (Windows);
   - creating a Telegram bot.
 - **Helium 10:** never use any Helium 10 MCP or API key. The bot reaches Helium 10 only through its own browser session
-  (ego lite on a Mac, Chromium through Playwright on Windows and Linux).
+  (ego lite for Helium and Chromium for Amazon on a Mac, Chromium for both on Windows and Linux).
 - **One browser per Helium login.** Never sign the bot's Helium sub-user in anywhere else (another browser, another
   computer, a test install) while the bot runs: Helium ends the bot's session, and its own logins then meet a
   reCAPTCHA that only a person can tick (seen 2026-12-10). Test with a different sub-user.
@@ -87,6 +87,8 @@ brew install jq git
 - **ego lite and its CLI `ego-browser`:** the customer installs the ego lite app.
   - `ego-browser nodejs` must run from the Terminal.
   - Ask the customer to open ego lite once and finish its first-run onboarding window.
+- **Chromium for the Amazon and web-image pages** (ego lite may not take screenshots; Helium stays in ego lite), after step 3:
+  `brew install node && cd ~/amzhunter && npm install playwright && npx playwright install chromium`.
 
 **Windows:** the bot runs inside WSL2 Ubuntu; every command after this block runs in the Ubuntu terminal.
 

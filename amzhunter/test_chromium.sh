@@ -4,7 +4,8 @@
 set -e
 SRC=$PWD; NM=${AMZ_NODE_MODULES:-$HOME/amzhunter/node_modules}
 [ -d "$NM/playwright" ] || { echo "SKIP: no Playwright in $NM"; exit 0; }
-export PLAYWRIGHT_BROWSERS_PATH=${PLAYWRIGHT_BROWSERS_PATH:-$HOME/.cache/ms-playwright}
+PW=$HOME/.cache/ms-playwright; [ "$(uname)" = Darwin ] && PW=$HOME/Library/Caches/ms-playwright
+export PLAYWRIGHT_BROWSERS_PATH=${PLAYWRIGHT_BROWSERS_PATH:-$PW}
 export HOME=$(mktemp -d) AMZ_BROWSER=chromium AMZ_CDP_PORT=$((20000 + RANDOM % 20000)); unset DISPLAY WAYLAND_DISPLAY
 A=$HOME/amzhunter; mkdir -p $A/tools $A/state $A/prompts $HOME/www; ln -s "$NM" $A/node_modules
 cp $SRC/tools/{_run.sh,common.js,chromium.mjs} $A/tools/; cp $SRC/prompts/unstick.md $A/prompts/

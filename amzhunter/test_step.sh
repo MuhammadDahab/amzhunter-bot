@@ -7,10 +7,10 @@ SRC=$PWD; export HOME=$(mktemp -d) AMZ_NO_BROWSER_CHECK=1 AMZ_GAP_MIN=0 AMZ_GAP_
 A=$HOME/amzhunter; S=$HOME/.hermes/profiles/amzhunter/scripts
 W=$(ls -d $SRC/scripts 2>/dev/null || echo $SRC/../.hermes/profiles/amzhunter/scripts)
 mkdir -p $A/tools $A/serp $A/prompts $S $HOME/ans; cp $SRC/amzdb.py $A/; cp $W/amz-step.sh $S/; cp $SRC/prompts/*.md $A/prompts/
-D="/usr/bin/python3 $A/amzdb.py"
+D="python3 $A/amzdb.py"
 # the model chains (tools/models-setup.py): one provider = every step on it, the busy text steps on its cheaper model;
 # several = each step's best provider first, the others behind it
-MS="/usr/bin/python3 $SRC/tools/models-setup.py"
+MS="python3 $SRC/tools/models-setup.py"
 $MS claude-x > $HOME/one; grep -q '^VISION1="claude-x opus medium"' $HOME/one; grep -q '^JUDGE="claude-x sonnet low"' $HOME/one
 grep -q '^PICK="claude-x haiku low"' $HOME/one
 $MS openai-codex > $HOME/one; grep -q '^VISION2="openai-codex gpt-6.2-sol medium"' $HOME/one; grep -q '^JUDGE="openai-codex gpt-6-luna low"' $HOME/one
@@ -238,4 +238,14 @@ $D seen gnu | grep -q "niche: queued"
 $D seen gnu | grep -q "niche: queued"
 test "$(python3 -c 'import os,sqlite3; print(sqlite3.connect(os.path.expanduser("~/amzhunter/data/amzhunter.db")).execute("SELECT attempts FROM niches WHERE name=?", ("gnu",)).fetchone()[0])')" = 0
 test "$(cat $A/state/pause-cerebro)" = $((now + 999)); test "$($CEREBRO)" = "$Q"; test "$(grep -c . $HOME/export-asked)" = 1   # resting
+
+# Amazon and web-image pages go to Chromium when Playwright is there, Helium stays in ego lite (2026-12-22)
+mkdir -p $HOME/.local/bin
+for b in node:chromium ego-browser:ego; do printf '#!/bin/bash\ncat >/dev/null; echo OK %s\n' ${b#*:} > $HOME/.local/bin/${b%:*}; chmod +x $HOME/.local/bin/${b%:*}; done
+which_browser() { (unset AMZ_BROWSER; [ -z "$2" ] || export AMZ_BROWSER=$2; bash $A/tools/_run.sh $1 '{}'); }
+touch $A/tools/{common.js,amazon-serp.js,product-image.js,helium-ensure.js}
+test "$(which_browser amazon-serp)" = "OK ego"                                  # no Playwright: as before
+mkdir -p $A/node_modules/playwright
+test "$(which_browser amazon-serp)" = "OK chromium"; test "$(which_browser product-image)" = "OK chromium"
+test "$(which_browser helium-ensure)" = "OK ego"; test "$(which_browser amazon-serp ego)" = "OK ego"
 echo STEP OK

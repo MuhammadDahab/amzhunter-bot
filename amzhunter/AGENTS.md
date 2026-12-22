@@ -182,6 +182,11 @@ the cards and, when a person must act (Helium, the network, Telegram, database),
   `AMZ_BROWSER=chromium` forces it on a Mac. Tested 2026-12-10 on the Mac from a fresh profile: Helium login and the
   Diamond account, the chart API, Cerebro by keyword and by ASIN, Amazon page 1 (ZIP set by itself), web images. Same
   day on Windows inside WSL2 Ubuntu (26.04), same steps, all passed; `browser-window.sh` drew its window there (WSLg).
+- Amazon and web-image pages run in headless Chromium on a Mac too (owner, 2026-12-22), when Playwright is in
+  `~/amzhunter/node_modules`; `_run.sh` picks it for `amazon-serp` and `product-image`, `AMZ_BROWSER=ego` forces ego lite.
+  From 2026-12-17 ego lite answered no `Page.captureScreenshot`, not even for a blank page, with the screen on or off, and
+  after a restart; Chromium on the same locked Mac did, with a window and without. Pages fell from about 680 a day to
+  under 115. Helium stays in ego lite: one browser per Helium login, and its tools need no screenshot to work.
 - A screen a tool did not expect (owner, 2026-12-10: some steps need judgment, a script alone gets them wrong): a fresh
   browser or a site change shows a welcome screen, a tour, a promo, a cookie banner, a question. `withHelp()` in
   `common.js` then numbers the visible buttons on a screenshot and a model (`SCREEN`, else `VISION1`, through
