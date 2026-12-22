@@ -213,6 +213,25 @@ async function withHelp(page, goal, step, times = 3) {
   }
 }
 
+// صفحة Cerebro على حساب البوت. Helium ساعات بيحوّلها بعد ثواني لداشبورد الحساب الـ Free (اللوجين فرعي)، والأداة كانت بتستنى خانة
+// البحث هناك لحد ما الكلمة تفشل 3 مرات (2026-12-22). فتح الداشبورد بالـ accountId بيرجّع الحساب، وبعدها Cerebro تاني (لحد 3 مرات)
+async function openCerebro(page, acc, box, H = "https://members.helium10.com") {
+  for (let i = 1; ; i++) {
+    await page.goto(`${H}/cerebro?accountId=${acc}`, { timeout: 60000 });
+    if (new URL(await page.url()).pathname.startsWith("/user/")) fail("Helium 10 is logged out right after helium-ensure");
+    const moved = () => page.evaluate((a) => !/cerebro/.test(location.pathname) || new URLSearchParams(location.search).get("accountId") !== a, String(acc)).catch(() => false);
+    for (let t = 0; t < 20 && !(await moved()); t++) {
+      if (await page.evaluate((s) => !!document.querySelector(s), box).catch(() => false)) return;
+      await page.waitForTimeout(1000);
+    }
+    if (!(await moved())) return;   // صفحة Cerebro نفسها بس الخانة مش باينة: withHelp بتاع الأداة يتصرف
+    const at = new URL(await page.url());
+    if (i === 3) fail(`Helium 10 keeps leaving Cerebro for ${at.pathname} of account ${at.searchParams.get("accountId")}, expected ${acc}`);
+    await page.goto(`${H}/dashboard?accountId=${acc}`, { timeout: 60000 });
+    await page.waitForTimeout(3000);
+  }
+}
+
 // جدول Cerebro للصفحة اللي بعدها. البحث اتعمل واتحسب خلاص، فلو الصفحة ماتحركتش موديل يشوف الشاشة ويحلها بدل ما الكلمة
 // ترجع الطابور ويتعمل لها بحث جديد (2026-12-16: كلمة وقفت عند صفحة 5 واتبحثت مرتين). first = أول كلمة في الصفحة دي
 async function nextPage(page, first, pg) {

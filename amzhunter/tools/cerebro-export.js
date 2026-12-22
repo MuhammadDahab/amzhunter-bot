@@ -15,8 +15,7 @@ await run("cerebro-export", async (page, task, { keyword, out, filters, pages = 
   const filtered = () => page.evaluate(() => document.body.innerText.match(/([\d,]+) Filtered Keywords/)?.[1] ?? "");
   const rowCount = () => page.evaluate(() => document.querySelectorAll('[data-testid="table-row"]').length);
 
-  await page.goto(`https://members.helium10.com/cerebro?accountId=${sec.account_id}`, { timeout: 60000 });
-  if (new URL(await page.url()).pathname.startsWith("/user/")) fail("Helium 10 is logged out right after helium-ensure");
+  await openCerebro(page, sec.account_id, inp);
   await withHelp(page, "Cerebro's keyword search box, nothing over it", () => page.waitForSelector(inp, { timeout: 20000 }));
 
   // السوق لازم Amazon US (العلم جوه زرار السوق جنب خانة البحث)

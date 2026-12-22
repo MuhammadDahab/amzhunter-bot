@@ -182,6 +182,9 @@ the cards and, when a person must act (Helium, the network, Telegram, database),
   `AMZ_BROWSER=chromium` forces it on a Mac. Tested 2026-12-10 on the Mac from a fresh profile: Helium login and the
   Diamond account, the chart API, Cerebro by keyword and by ASIN, Amazon page 1 (ZIP set by itself), web images. Same
   day on Windows inside WSL2 Ubuntu (26.04), same steps, all passed; `browser-window.sh` drew its window there (WSLg).
+- Helium sometimes moves Cerebro to the dashboard of the login's Free account a few seconds after it opens (2026-12-22: 4
+  tries in an hour waited for the search box there, and a niche failed). `openCerebro()` in `common.js` sees the wrong
+  page, opens the dashboard of the bot's account and then Cerebro again, up to 3 times, before any search is made.
 - Amazon and web-image pages run in headless Chromium on a Mac too (owner, 2026-12-22), when Playwright is in
   `~/amzhunter/node_modules`; `_run.sh` picks it for `amazon-serp` and `product-image`, `AMZ_BROWSER=ego` forces ego lite.
   From 2026-12-17 ego lite answered no `Page.captureScreenshot`, not even for a blank page, with the screen on or off, and

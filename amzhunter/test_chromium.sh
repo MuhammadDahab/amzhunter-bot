@@ -34,10 +34,17 @@ await run("t-help", async (page) => {
   return "OK helped";
 });
 EOF
+# Helium moves Cerebro to the Free account's dashboard: openCerebro opens the bot's account again, then Cerebro (2026-12-22)
+mkdir -p $HOME/www/cerebro $HOME/www/dashboard
+echo '<script>if (localStorage.acc === "1") document.write("<input id=box>"); else setTimeout(() => location.href = "/dashboard/?accountId=2", 1500)</script>' > $HOME/www/cerebro/index.html
+echo '<script>const a = new URLSearchParams(location.search).get("accountId"); if (a !== "2" && a !== "9") localStorage.acc = a</script>' > $HOME/www/dashboard/index.html
+for a in 1 9; do echo "await run('t-acc$a', async (page) => { await openCerebro(page, '$a', '#box', 'http://127.0.0.1:$port'); return 'OK ' + new URL(await page.url()).search; });" > $A/tools/t-acc$a.js; done
 cd $A/tools
+[[ "$(bash _run.sh t-acc9 '{}')" == "ERROR: Helium 10 keeps leaving Cerebro for /dashboard/ of account 2, expected 9" ]]
+test "$(bash _run.sh t-acc1 '{}')" = 'OK ?accountId=1'
 test "$(bash _run.sh t-api '{}')" = 'OK ?q=hi 200 {"ok":1}'
 test "$(bash _run.sh t-api '{}')" = 'OK ?q=hi 200 {"ok":1}'                       # the same tab again, not a new one
-test "$(curl -s localhost:$AMZ_CDP_PORT/json/list | grep -c '"type": "page"')" = 2   # the tool's tab + the first blank one
+test "$(curl -s localhost:$AMZ_CDP_PORT/json/list | grep -c '"type": "page"')" = 4   # one tab a tool (3) + the first blank one
 test "$(bash _run.sh t-help '{}')" = "OK helped"; grep -q "GOAL: the search box" $A/state/unstick.prompt
 grep -q "click 2 Skip" $A/state/unstick.log
 echo CHROMIUM OK
