@@ -60,10 +60,21 @@ fresh_serp() { [ -n "$(find "$1" -mmin -1440 2>/dev/null)" ] && grep -q '"shots"
 hook() { [ -x "$A/config/hooks/$1.sh" ] || return 0; "$A/config/hooks/$1.sh"; }
 browser_up() {   # the network fast enough, ego lite running on a Mac (not a login item: open it after a restart or a crash);
   # elsewhere tools/chromium.mjs starts Chromium itself
-  if ! hook net-check; then
-    hook net-reset
-    hook net-check || alert "الشبكة بطيئة جداً، والمتصفح مش هيشتغل كويس" "$(hook net-check 2>&1 | tail -3)"
+  # A short cut (a few minutes) heals by itself: the role rests and tries again next run. One role resets the network, not
+  # two at once, and the group hears once, only when it stays down for 30 minutes (owner, 2026-12-25: 11 alerts in a week, none to act on)
+  local d="$A/state/net-down" r="$A/state/net-reset.lock" why
+  if ! hook net-check > /dev/null; then
+    [ -e "$d" ] || date +%s > "$d"
+    [ -n "$(find "$r" -maxdepth 0 -mmin +3 2>/dev/null)" ] && rmdir "$r" 2>/dev/null
+    mkdir "$r" 2>/dev/null || quiet
+    hook net-reset; why=$(hook net-check 2>&1) || {
+      log "$ROLE network down since $(cat "$d"): $(tail -1 <<< "$why" | cut -c1-200)"
+      [ $(( $(date +%s) - $(cat "$d") )) -ge 1800 ] && mkdir "$A/state/net-told" 2>/dev/null &&
+        notify "النت مقطوع أو بطيء جداً على جهاز البوت بقاله أكتر من نص ساعة. البوت بيجرّب لوحده كل كام دقيقة" "$why"
+      rmdir "$r" 2>/dev/null; quiet; }
+    rmdir "$r" 2>/dev/null
   fi
+  rm -f "$d"; rmdir "$A/state/net-told" 2>/dev/null
   [ -n "${AMZ_NO_BROWSER_CHECK:-}" ] || [ "${AMZ_BROWSER:-}" = chromium ] || ! command -v ego-browser >/dev/null ||
     pgrep -qf "ego lite.app/Contents/MacOS" || { open -g -a "ego lite"; sleep 20; }
 }

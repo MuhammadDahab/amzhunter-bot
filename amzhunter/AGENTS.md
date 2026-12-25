@@ -227,6 +227,8 @@ the cards and, when a person must act (Helium, the network, Telegram, database),
   `net-check.sh` (exit non-zero when the network is too slow for the browser), `net-reset.sh` (run when it is, and after
   an Amazon check page), `browser.js` (loaded after `common.js` in every browser tool; may define
   `onAmazonCheck(page, type, n, go)`, true = look at the page again), `doctor.sh` (extra checks for `tools/doctor.sh`).
+  A failed net-check rests the role until its next run and one role at a time resets the network (two at once cut each other,
+  2026-12-25). The group hears once, only after 30 minutes down (`state/net-down` = since when; `state/models.log` has each cut).
 - `~/amzhunter/tools/product-image.sh "<phrase>"` → `IMAGES <json> candidates=<n> shots=<m>` (photos of the product outside Amazon:
   Bing Images, then Google Images, then eBay; top 12 badged 1..12 in `~/amzhunter/images/<slug>-web-N.png`; JSON
   `{phrase, engine, candidates:[{n,img,page,title}], shots}` at `~/amzhunter/images/<slug>-web.json`)

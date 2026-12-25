@@ -251,6 +251,16 @@ test $(( $(grep -c "^alert" $A/tg.py.sent) - n0 )) = 1
 echo 'ERROR: page.goto failed: net::ERR_FAILED' > $HOME/ensure; rm -f $A/state/pause-cerebro; test "$($CEREBRO)" = "$Q"   # a passing fault: 5 min
 test "$(cat $A/state/pause-cerebro)" -lt $(( $(date +%s) + 400 )); $D seen heron | grep -q "niche: queued"
 
+# a short network cut: no alert, no search, one reset at a time; one alert after 30 minutes; cleared when it is back (owner, 2026-12-25)
+mkdir -p $A/config/hooks; printf '#!/bin/bash\n[ -e $HOME/netok ] || { echo slow; exit 1; }\n' > $A/config/hooks/net-check.sh
+printf '#!/bin/bash\necho r >> $HOME/resets\n' > $A/config/hooks/net-reset.sh; chmod +x $A/config/hooks/*.sh
+rm -f $A/state/pause-cerebro $A/state/last-alert; n0=$(grep -c "^alert" $A/tg.py.sent || true); sent() { echo $(( $(grep -c "^alert" $A/tg.py.sent) - n0 )); }
+test "$($CEREBRO)" = "$Q"; test "$(sent)" = 0; test -e $A/state/net-down; test "$(grep -c r $HOME/resets)" = 1; test ! -e $A/state/pause-cerebro
+mkdir $A/state/net-reset.lock; test "$($CEREBRO)" = "$Q"; test "$(grep -c r $HOME/resets)" = 1; rmdir $A/state/net-reset.lock   # another role resets it now
+echo $(( $(date +%s) - 1900 )) > $A/state/net-down
+for i in 1 2; do rm -f $A/state/last-alert; test "$($CEREBRO)" = "$Q"; done; test "$(sent)" = 1
+touch $HOME/netok; test "$($CEREBRO)" = "$Q"; test ! -e $A/state/net-down; test ! -e $A/state/net-told; rm -r $A/config/hooks
+
 # Amazon and web-image pages go to Chromium when Playwright is there, Helium stays in ego lite (2026-12-22)
 mkdir -p $HOME/.local/bin
 for b in node:chromium ego-browser:ego; do printf '#!/bin/bash\ncat >/dev/null; echo OK %s\n' ${b#*:} > $HOME/.local/bin/${b%:*}; chmod +x $HOME/.local/bin/${b%:*}; done
