@@ -188,7 +188,8 @@ the cards and, when a person must act (Helium, the network, Telegram, database),
   WAIT (`tools/helium-wait.sh`): no attempt counts against the niche, and the group gets one line per outage a person must fix.
 - Helium sometimes moves Cerebro to the dashboard of the login's Free account a few seconds after it opens (2026-12-22: 4
   tries in an hour waited for the search box there, and a niche failed). `openCerebro()` in `common.js` sees the wrong
-  page, opens the dashboard of the bot's account and then Cerebro again, up to 3 times, before any search is made.
+  page, opens the dashboard of the bot's account and then Cerebro again, up to 3 times, before any search is made;
+  after that it is a WAIT of 15 minutes, not a failed niche (2026-12-25).
 - Amazon and web-image pages run in headless Chromium on a Mac too (owner, 2026-12-22), when Playwright is in
   `~/amzhunter/node_modules`; `_run.sh` picks it for `amazon-serp` and `product-image`, `AMZ_BROWSER=ego` forces ego lite.
   From 2026-12-17 ego lite answered no `Page.captureScreenshot`, not even for a blank page, with the screen on or off, and

@@ -226,7 +226,8 @@ async function openCerebro(page, acc, box, H = "https://members.helium10.com") {
     }
     if (!(await moved())) return;   // صفحة Cerebro نفسها بس الخانة مش باينة: withHelp بتاع الأداة يتصرف
     const at = new URL(await page.url());
-    if (i === 3) fail(`Helium 10 keeps leaving Cerebro for ${at.pathname} of account ${at.searchParams.get("accountId")}, expected ${acc}`);
+    // مفيش بحث حصل: الكلمة ترجع الطابور وتستنى ربع ساعة من غير ما تتحسب فشل (2026-12-25: 7 كلمات اتشالت كده في يومين)
+    if (i === 3) rest(`Helium 10 keeps leaving Cerebro for ${at.pathname} of account ${at.searchParams.get("accountId")}, expected ${acc} until=${Math.floor(Date.now() / 1000) + 900}`);
     await page.goto(`${H}/dashboard?accountId=${acc}`, { timeout: 60000 });
     await page.waitForTimeout(3000);
   }

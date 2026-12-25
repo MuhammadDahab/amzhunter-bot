@@ -40,7 +40,7 @@ echo '<script>if (localStorage.acc === "1") document.write("<input id=box>"); el
 echo '<script>const a = new URLSearchParams(location.search).get("accountId"); if (a !== "2" && a !== "9") localStorage.acc = a</script>' > $HOME/www/dashboard/index.html
 for a in 1 9; do echo "await run('t-acc$a', async (page) => { await openCerebro(page, '$a', '#box', 'http://127.0.0.1:$port'); return 'OK ' + new URL(await page.url()).search; });" > $A/tools/t-acc$a.js; done
 cd $A/tools
-[[ "$(bash _run.sh t-acc9 '{}')" == "ERROR: Helium 10 keeps leaving Cerebro for /dashboard/ of account 2, expected 9" ]]
+[[ "$(bash _run.sh t-acc9 '{}')" == "WAIT: Helium 10 keeps leaving Cerebro for /dashboard/ of account 2, expected 9 until="* ]]
 test "$(bash _run.sh t-acc1 '{}')" = 'OK ?accountId=1'
 test "$(bash _run.sh t-api '{}')" = 'OK ?q=hi 200 {"ok":1}'
 test "$(bash _run.sh t-api '{}')" = 'OK ?q=hi 200 {"ok":1}'                       # the same tab again, not a new one
