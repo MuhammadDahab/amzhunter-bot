@@ -173,6 +173,10 @@ print(json.dumps({"items": items}))' | db names-apply - >> "$A/state/models.log"
 rest_cerebro() {   # a WAIT from a Cerebro tool: rest until its until=<epoch> (the 24-hour cap), else an hour (Helium's uses)
   local t; t=$(sed -n 's/.*until=\([0-9]*\).*/\1/p' <<< "$1" | tail -1)
   echo "${t:-$(( $(date +%s) + 3600 ))}" > "$A/state/pause-cerebro"; log "cerebro rests: $(grep -m1 '^WAIT' <<< "$1")"
+  # the plan ended or the login stopped: one line to the group per outage (the flag goes with the next search that works)
+  grep -q '^WAIT: Helium needs a person' <<< "$1" && [ ! -e "$A/state/helium-down" ] && { touch "$A/state/helium-down"
+    notify "Helium 10 واقف (الاشتراك أو تسجيل الدخول). البحث عن كلمات جديدة مستني لحد ما يرجع، ومفيش كلمة ضاعت" "$1"; }
+  return 0
 }
 
 svfill() {   # owner 2026-12-10: search volume = an average of Helium's chart (amzdb.py sv_stats, tools/sv-history.sh), never Cerebro's
@@ -412,6 +416,7 @@ cerebro)  # first the reverse-ASIN keywords of every would-be winner (it waits o
         alert "Helium/Cerebro محتاج حد يكمّل في متصفح البوت (amzhunter cerebro-export)" "$out"
       break
     fi
+    grep -q '^niche=' <<< "$out" && rm -f "$A/state/helium-down"
     grep -q '^niche=' <<< "$out" || break   # nothing handed out: backlog full, a niche still averaging, or queue empty
   done
   quiet ;;

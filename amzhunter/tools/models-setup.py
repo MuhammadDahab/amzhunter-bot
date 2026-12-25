@@ -1,6 +1,7 @@
 """models-setup.py PROVIDER... : write ~/amzhunter/config/models.env, the model chain of every step, from the providers
 this install has. PROVIDER is openai-codex (ChatGPT plan through Hermes), opencode-go (OpenCode Go key) or
-claude-<name> (a Claude plan through Claude Code, logged in with CLAUDE_CONFIG_DIR=~/.claude-<name>).
+claude-<name> (a Claude plan through Claude Code, logged in with CLAUDE_CONFIG_DIR=~/.claude-<name>). Two Claude logins
+may be given (owner, 2026-12-25): they stand next to each other in every chain, the first one given first.
 
 One provider: every step runs on it, the busy cheap steps on its cheaper model. Several: each step goes first to the
 provider that suits it best and the others back it up, so one plan running out never stops the bot.
@@ -20,11 +21,13 @@ STEPS = {"VISION1": (VISION, "a page's first read (most calls)"), "VISION2": (RE
 
 
 def chains(providers):
-    kinds = {("claude" if p.startswith("claude-") else p): p for p in providers}
+    kinds = {}
+    for p in dict.fromkeys(providers):
+        kinds.setdefault("claude" if p.startswith("claude-") else p, []).append(p)
     bad = [p for p in providers if not (p in ("openai-codex", "opencode-go") or p.startswith("claude-") and len(p) > 7)]
     if bad or not providers:
         sys.exit("usage: models-setup.py PROVIDER... (openai-codex, opencode-go, claude-<name>); bad: %s" % (bad or "none given"))
-    return {step: "; ".join("%s %s %s" % (kinds[k], m, e) for k, m, e in prefs if k in kinds)
+    return {step: "; ".join("%s %s %s" % (p, m, e) for k, m, e in prefs for p in kinds.get(k, []))
             for step, (prefs, _) in STEPS.items()}
 
 

@@ -9,7 +9,7 @@ IFS=, read -ra list <<< "$asins"
 for a in "${list[@]}"; do [[ $a =~ ^[A-Z0-9]{10}$ ]] || { echo "ERROR: bad ASIN \"$a\" (need 10 letters/digits, e.g. B0XXXXXXXX)"; exit 1; }; done
 [[ $min =~ ^(0|[1-9][0-9]*)$ && $max =~ ^[1-9][0-9]*$ ]] || { echo 'ERROR: min_sv and max_rows must be whole numbers'; exit 1; }
 ok=$("$T/helium-ensure.sh"); rc=$?
-[ $rc -eq 0 ] || { echo "$ok"; exit $rc; }
+[ $rc -eq 0 ] || { "$T/helium-wait.sh" "$ok"; exit 3; }   # no search was made: a wait, never a failed niche
 out=$HOME/amzhunter/exports/asin-${list[0]}_$(date +%Y%m%d-%H%M).csv
 LOCK=cerebro-export exec "$T/_run.sh" cerebro-asin "$(jq -nc --arg a "$asins" --arg out "$out" --argjson min "$min" --argjson max "$max" \
   '{asins: ($a | split(",") | map(select(. != ""))), out: $out, min_sv: $min, max_rows: $max}')"

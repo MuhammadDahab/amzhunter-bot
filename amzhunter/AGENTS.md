@@ -120,6 +120,7 @@ at install time from the providers this Mac has: `openai-codex` (a ChatGPT plan 
 OpenCode Go key in the profile's .env) and `claude-<name>` (a Claude plan through Claude Code itself, `claude -p` with
 `CLAUDE_CONFIG_DIR=~/.claude-<name>`, its login in the macOS Keychain). One provider: every step runs on it, the busy
 text steps on its cheaper model. Several: each step goes first to the provider that suits it and the others back it up.
+Two Claude logins may be listed (2026-12-25): both stand in every chain, the first one given first.
 A model whose usage window is spent is skipped until it resets (`state/pause-<provider>-<model>` holds the epoch, from
 `resets_in_seconds` or "resets in 16d 12h", else 15 min). A role rests only when every model of its reads (hunter) or
 of the judge chain is paused. Claude logged out = one ⚠️ line and the next model. `tools/check-models.sh` calls every
@@ -182,6 +183,9 @@ the cards and, when a person must act (Helium, the network, Telegram, database),
   `AMZ_BROWSER=chromium` forces it on a Mac. Tested 2026-12-10 on the Mac from a fresh profile: Helium login and the
   Diamond account, the chart API, Cerebro by keyword and by ASIN, Amazon page 1 (ZIP set by itself), web images. Same
   day on Windows inside WSL2 Ubuntu (26.04), same steps, all passed; `browser-window.sh` drew its window there (WSLg).
+- A Cerebro table page that will not turn after every try keeps the rows already read (owner, 2026-12-25; `state/cerebro-partial.log`):
+  the search is spent, and a new one costs another of the 50. Helium not ready before a search (plan ended, logged out, network) is a
+  WAIT (`tools/helium-wait.sh`): no attempt counts against the niche, and the group gets one line per outage a person must fix.
 - Helium sometimes moves Cerebro to the dashboard of the login's Free account a few seconds after it opens (2026-12-22: 4
   tries in an hour waited for the search box there, and a niche failed). `openCerebro()` in `common.js` sees the wrong
   page, opens the dashboard of the bot's account and then Cerebro again, up to 3 times, before any search is made.

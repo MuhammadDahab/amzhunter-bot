@@ -16,6 +16,8 @@ grep -q '^PICK="claude-x haiku low"' $HOME/one
 $MS openai-codex > $HOME/one; grep -q '^VISION2="openai-codex gpt-6.2-sol medium"' $HOME/one; grep -q '^JUDGE="openai-codex gpt-6-luna low"' $HOME/one
 $MS opencode-go claude-x > $HOME/one; grep -q '^VISION1="opencode-go kimi-k3.1-pro -; claude-x opus medium"' $HOME/one
 ! $MS claude- > /dev/null 2>&1; ! $MS > /dev/null 2>&1
+$MS claude-x openai-codex claude-y > $HOME/one                                  # two Claude logins: side by side, in the order given
+grep -q '^VISION1="openai-codex gpt-6.2-sol medium; claude-x opus medium; claude-y opus medium"' $HOME/one
 $MS openai-codex claude-main opencode-go > $HOME/one
 grep -q '^VISION1="openai-codex gpt-6.2-sol medium; opencode-go kimi-k3.1-pro -; claude-main opus medium"' $HOME/one
 grep -q '^JUDGE="opencode-go glm-5.3 -; claude-main sonnet low; openai-codex gpt-6-luna low"' $HOME/one
@@ -238,6 +240,16 @@ $D seen gnu | grep -q "niche: queued"
 $D seen gnu | grep -q "niche: queued"
 test "$(python3 -c 'import os,sqlite3; print(sqlite3.connect(os.path.expanduser("~/amzhunter/data/amzhunter.db")).execute("SELECT attempts FROM niches WHERE name=?", ("gnu",)).fetchone()[0])')" = 0
 test "$(cat $A/state/pause-cerebro)" = $((now + 999)); test "$($CEREBRO)" = "$Q"; test "$(grep -c . $HOME/export-asked)" = 1   # resting
+
+# Helium down (plan ended, logged out): no attempt is counted, the group hears once per outage (owner, 2026-12-25)
+cp $SRC/tools/cerebro-export.sh $SRC/tools/helium-wait.sh $A/tools/; rm -f $A/state/pause-cerebro; $D seed heron >/dev/null
+printf '#!/bin/bash\ncat $HOME/ensure; exit 1\n' > $A/tools/helium-ensure.sh; chmod +x $A/tools/*.sh
+echo 'ERROR: Helium account id=1 is on the "Free" plan, expected Diamond: fix account_id' > $HOME/ensure; n0=$(grep -c "^alert" $A/tg.py.sent || true)
+for i in 1 2 3 4; do rm -f $A/state/pause-cerebro $A/state/last-alert; test "$($CEREBRO)" = "$Q"; done
+$D seen heron | grep -q "niche: queued"; test "$(cat $A/state/pause-cerebro)" -gt $(( $(date +%s) + 1700 ))
+test $(( $(grep -c "^alert" $A/tg.py.sent) - n0 )) = 1
+echo 'ERROR: page.goto failed: net::ERR_FAILED' > $HOME/ensure; rm -f $A/state/pause-cerebro; test "$($CEREBRO)" = "$Q"   # a passing fault: 5 min
+test "$(cat $A/state/pause-cerebro)" -lt $(( $(date +%s) + 400 )); $D seen heron | grep -q "niche: queued"
 
 # Amazon and web-image pages go to Chromium when Playwright is there, Helium stays in ego lite (2026-12-22)
 mkdir -p $HOME/.local/bin

@@ -100,7 +100,13 @@ await run("cerebro-asin", async (page, task, { asins, out, min_sv = 100, max_row
     const next = await page.evaluate(() => [...document.querySelectorAll('[data-testid="table-pagination"] a[aria-label="Next page"]')].pop()?.getAttribute("aria-disabled"));
     if (next !== "false" || want === 0 || rows.length >= limit) break;
     const first = rows[start]?.[0];
-    await nextPage(page, first, pg);
+    // صفحة علّقت بعد كل المحاولات: البحث اتخصم خلاص، فاللي اتقرا بيتحفظ بدل ما الكلمة تتبحث تاني (الأونر، 2026-12-25:
+    // story projector ضاع كله عند صفحة 156)
+    try { await nextPage(page, first, pg); } catch (e) {
+      if (!rows.length) throw e;
+      await fs.appendFile(`${ROOT}/state/cerebro-partial.log`, `${new Date().toISOString()} ${out} pages=${pg} rows=${rows.length} ${oneLine(e?.message)}\n`);
+      break;
+    }
   }
   rows = rows.sort((a, b) => num(b[1]) - num(a[1])).slice(0, max_rows);
 

@@ -90,7 +90,13 @@ await run("cerebro-export", async (page, task, { keyword, out, filters, pages = 
     const next = await page.evaluate(() => [...document.querySelectorAll('[data-testid="table-pagination"] a[aria-label="Next page"]')].pop()?.getAttribute("aria-disabled"));
     if (next !== "false" || want === 0) break;
     const first = rows[start]?.[0];
-    await nextPage(page, first, pg);
+    // صفحة علّقت بعد كل المحاولات: البحث اتخصم خلاص، فاللي اتقرا بيتحفظ بدل ما الكلمة تتبحث تاني (الأونر، 2026-12-25:
+    // story projector ضاع كله عند صفحة 156)
+    try { await nextPage(page, first, pg); } catch (e) {
+      if (!rows.length) throw e;
+      await fs.appendFile(`${ROOT}/state/cerebro-partial.log`, `${new Date().toISOString()} ${out} pages=${pg} rows=${rows.length} ${oneLine(e?.message)}\n`);
+      break;
+    }
   }
 
   const q = (s) => `"${String(s).replace(/"/g, '""')}"`;
