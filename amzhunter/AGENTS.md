@@ -186,6 +186,8 @@ the cards and, when a person must act (Helium, the network, Telegram, database),
 - A Cerebro table page that will not turn after every try keeps the rows already read (owner, 2026-12-25; `state/cerebro-partial.log`):
   the search is spent, and a new one costs another of the 50. Helium not ready before a search (plan ended, logged out, network) is a
   WAIT (`tools/helium-wait.sh`): no attempt counts against the niche, and the group gets one line per outage a person must fix.
+- A hung tab never recovers by itself: on 2026-12-27 every Helium step failed for 3 hours on the same dead page (`page.evaluate ...
+  timed out`) while a new page worked. `openSpace()` in `common.js` now tests the tool's page first and replaces a dead one.
 - Helium sometimes moves Cerebro to the dashboard of the login's Free account a few seconds after it opens (2026-12-22: 4
   tries in an hour waited for the search box there, and a niche failed). `openCerebro()` in `common.js` sees the wrong
   page, opens the dashboard of the bot's account and then Cerebro again, up to 3 times, before any search is made;

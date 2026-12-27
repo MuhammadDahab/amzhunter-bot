@@ -47,6 +47,14 @@ async function openSpace(tool) {
     const tabs = await task.tabs();
     page = tabs.length ? await task.adopt(tabs[0].page) : await task.newPage();
   }
+  // صفحة معلّقة (renderer واقف) مابترجعش لوحدها: 2026-12-27 البوت فضل 3 ساعات يرجع لنفس صفحة Helium الميتة، والصفحة الجديدة
+  // كانت شغالة. الجديدة بتتفتح قبل ما القديمة تتقفل عشان الـ space مايفضاش
+  const alive = await Promise.race([page.evaluate(() => 1).catch(() => 0), new Promise((ok) => setTimeout(ok, 20000, 0))]);
+  if (!alive) {
+    const dead = page;
+    page = await task.newPage();
+    await dead.close().catch(() => {});
+  }
   for (const p of pages.slice(1)) await p.close().catch(() => {});
   // تابات زيادة فتحناها احنا قبل كده (popups) — تابات اليوزر مابنلمسهاش
   for (const t of await task.tabs()) {

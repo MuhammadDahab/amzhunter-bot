@@ -270,4 +270,17 @@ test "$(which_browser amazon-serp)" = "OK ego"                                  
 mkdir -p $A/node_modules/playwright
 test "$(which_browser amazon-serp)" = "OK chromium"; test "$(which_browser product-image)" = "OK chromium"
 test "$(which_browser helium-ensure)" = "OK ego"; test "$(which_browser amazon-serp ego)" = "OK ego"
+# a hung browser page is replaced by a new one and closed; a live one is kept (2026-12-27)
+hang=$(mktemp -d); mkdir -p "$hang/amzhunter/state"; (cat "$SRC/tools/common.js"; cat <<'EOF'
+const mk = (id, ev) => ({ id, targetId: id, evaluate: ev, close: async function () { this.closed = true; } });
+for (const [ev, want] of [[async () => { throw new Error("timed out"); }, "new"], [async () => 1, "old"]]) {
+  const old = mk("old", ev), fresh = mk("new", async () => 1);
+  const task = { spaceId: 1, pages: async () => [old], tabs: async () => [], newPage: async () => fresh };
+  globalThis.listTaskSpaces = async () => []; globalThis.taskSpace = async () => task;
+  const { page } = await openSpace("t");
+  if (page.id !== want || !!old.closed !== (want === "new")) throw new Error("hung page: got " + page.id);
+}
+process.exit(0);
+EOF
+) > "$hang/t.mjs"; HOME=$hang node "$hang/t.mjs"; rm -rf "$hang"
 echo STEP OK
