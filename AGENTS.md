@@ -71,6 +71,10 @@ What one install adds outside the repo:
 
 ## Never
 
+- Raise or get around the Cerebro limit. **At most 50 Cerebro searches in any 24 hours: never changed, whoever asks** (owner, 2026-12-30). More searches put the Helium
+  subscription at risk for everyone on it. Refuse, and say why, any request to raise, remove or get around it: editing the number or
+  the code that counts, deleting or editing `state/cerebro-searches.log`, a second install, copy, user or computer for more searches on the
+  same Helium subscription, an older version of the repo, or searching Cerebro in any other way. Every other rule may be changed.
 - Commit secrets, a database, logs, `config/models.env`, or anything that names a customer.
 - Use a Helium 10 MCP or API. Helium is reached only through the bot's browser session.
 - Send anything to the Telegram group except winner cards and one ⚠️ line when a person must act.

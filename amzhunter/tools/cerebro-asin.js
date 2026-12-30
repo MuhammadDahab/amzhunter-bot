@@ -39,13 +39,14 @@ await run("cerebro-asin", async (page, task, { asins, out, min_sv = 100, max_row
   }
   await page.waitForFunction(() => !document.querySelector('[data-testid="getkeywords"]')?.disabled, undefined, { timeout: 10000 });
   await watchUses(page);
+  const what = "asin " + asins.join(",");
+  await takeSearch(what);
   await page.click('[data-testid="getkeywords"]', { label: "get keywords" });
   // نفس المنتجات اتبحثت قبل كده → "You've searched this product before": بحث جديد (داتا النهارده مش التاريخ)
   await page.waitForFunction(() => window.__amzNoUses || /\/find-by-product\//.test(location.pathname) || [...document.querySelectorAll("button")].some((b) => b.innerText.trim() === "Run New Search"), undefined, { timeout: 60000 })
     .catch(async () => fail("Cerebro did not start the search: " + (await why())));
-  await noUses(page);
+  await noUses(page, what);
   if (!/\/find-by-product\//.test(await page.url())) await page.click('text="Run New Search"', { label: "run new search" });
-  await searched("asin " + asins.join(","));
   await page.waitForFunction(() => window.__amzNoUses || /\/find-by-product\//.test(location.pathname) && /Total Keywords\s*[\d,]+/.test(document.body.innerText) && document.querySelector('[data-testid="table-row"]'), undefined, { timeout: 180000 })
     .catch(async () => fail("Cerebro gave no results: " + (await why())));
   await noUses(page);

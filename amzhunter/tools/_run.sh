@@ -14,7 +14,7 @@ trap 'rmdir "$lock" 2>/dev/null' EXIT
 # الأونر (2026-12-15): بحث Cerebro (كلمة أو ASIN) بس لو لسه فيه رصيد من الـ 50 في آخر 24 ساعة (tools/cerebro-left.sh)
 case $tool in cerebro-export|cerebro-asin)
   read -r left free < <("$T/cerebro-left.sh")
-  [ "${left:-0}" -gt 0 ] || { echo "WAIT: ${CEREBRO_PER_DAY:-50} Cerebro searches in the last 24 hours, the next at until=$free"; exit 3; } ;;
+  [ "${left:-0}" -gt 0 ] || { echo "WAIT: 50 Cerebro searches in the last 24 hours, the next at until=$free"; exit 3; } ;;
 esac
 
 printf '%s' "$2" > "$S/args-$tool.json"

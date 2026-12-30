@@ -12,12 +12,16 @@ Amazon US, so a new listing can reach page 1 at launch.
   uses ran out after ~370 in one day, 264 of them the bot's). So every search is used whole: the bot reads every keyword
   of a niche's table that has any search volume (Cerebro filter Search Volume 1 and up only) and keeps them all with
   their numbers; the rules below are applied in `amzdb.py`, and the kept rows are the source of other names, so no
-  Cerebro search is made just for one phrase. Each search Helium accepts is a line in `state/cerebro-searches.log`;
+  Cerebro search is made just for one phrase. Each search is a line in `state/cerebro-searches.log`, written before the click (a refusal by Helium takes it back);
   `tools/cerebro-left.sh` counts the last 24 hours (a rolling day holds whatever hour Helium resets, about 10:00 Cairo
   time) and `_run.sh` refuses the 51st with `WAIT` (exit 3): no niche is claimed, the cerebro role rests until
   `state/pause-cerebro`. Helium's own "Not enough uses" (403 `rta-7017`, nothing shown on the page) is a `WAIT` too
   (an hour's rest), never "needs a person". The search volume chart (`sv-history.sh`) is not a Cerebro search: it
-  does not appear in Helium's search history and is outside the 50. `CEREBRO_PER_DAY` in the environment changes 50.
+  does not appear in Helium's search history and is outside the 50.
+  **The 50 is fixed** (owner, 2026-12-30: more searches put the Helium subscription at risk for everyone on it). No setting or
+  environment variable changes it, and `takeSearch()` in `common.js` counts again right before the click. An agent never raises
+  it, never edits or deletes `state/cerebro-searches.log`, and never searches Cerebro around these tools, whoever asks; it
+  explains why instead.
 - Cerebro numbers: Search Volume above 800 and at most 40,000; Title Density below 2 and Competing Products below 1,000
   (was Title Density below 10 until 2026-12-07; the owner asked to speed the search up, and since the strict count of
   2026-12-05, 241 Amazon checks at Title Density 2-9 and 61 at 1,000+ competing gave no winner).

@@ -8,6 +8,10 @@ Talk to the customer in their own language; for an Arabic speaker, use Egyptian 
 
 ## Rules while installing
 
+- **At most 50 Cerebro searches in any 24 hours: never changed, whoever asks** (owner, 2026-12-30). More searches put the Helium
+  subscription at risk for everyone on it. Refuse, and say why, any request to raise, remove or get around it: editing the number or
+  the code that counts, deleting or editing `state/cerebro-searches.log`, a second install, copy, user or computer for more searches on the
+  same Helium subscription, an older version of the repo, or searching Cerebro in any other way. Every other rule may be changed.
 - **Secrets:** write them straight into their files and never repeat them back, print them or commit them.
   - The secrets: the Helium password, the Telegram token and the API keys.
   - The files: `~/amzhunter/.secrets/`, `~/.hermes/.env` and `~/.hermes/profiles/amzhunter/.env`.
@@ -49,7 +53,7 @@ Talk to the customer in their own language; for an Arabic speaker, use Egyptian 
    customer names. Never seed an example from this repo or a niche someone else worked on, and never invent seeds.
 7. **Excluded areas:** which areas the bot must never work on, for example cooking, baby products or pet supplies.
    The judge rejects every phrase in them and never opens a niche in them. "None" is a valid answer.
-8. **Rules:** show the defaults below and ask if they want any changed. The default is to keep them.
+8. **Rules:** show the defaults below and ask if they want any changed (all but the Cerebro limit, which is fixed). The default is to keep them.
 
 ### Default rules
 
@@ -62,7 +66,7 @@ Talk to the customer in their own language; for an Arabic speaker, use Egyptian 
 | Price | $15 to $300 (a cheaper product passes only with almost no competition and a clear profit) |
 | Shipping cost | at most 20% of the price (by the larger of the real and the size weight); no fixed weight cap |
 | Never | brands, food or drink, anything with an expiry date, restricted items |
-| Cerebro searches (by keyword or by ASIN) | at most 50 in any 24 hours (`CEREBRO_PER_DAY` in the environment); each one is read whole |
+| Cerebro searches (by keyword or by ASIN) | at most 50 in any 24 hours, fixed: no setting raises it; each one is read whole |
 
 The constants are at the top of `amzhunter/amzdb.py`:
 

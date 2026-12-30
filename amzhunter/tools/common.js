@@ -8,9 +8,22 @@ const fail = (msg) => { throw new Done("ERROR: " + msg); };
 const rest = (msg) => { throw new Done("WAIT: " + msg); };   // مش عطل: الأداة تستنى (exit 3 في _run.sh)
 const oneLine = (s) => String(s ?? "").replace(/\s+/g, " ").trim().slice(0, 300);
 
-// الأونر (2026-12-15): البوت مايعديش CEREBRO_PER_DAY (50) بحث Cerebro في أي 24 ساعة. كل بحث Helium قبله بيتسجل هنا،
-// وtools/cerebro-left.sh بيعدّهم قبل أي بحث جديد
-const searched = (what) => fs.appendFile(`${ROOT}/state/cerebro-searches.log`, `${Math.floor(Date.now() / 1000)} ${what}\n`);
+// الأونر (2026-12-15): البوت مايعديش 50 بحث Cerebro في أي 24 ساعة. رقم ثابت، مالوش إعداد ولا متغيّر بيئة (الأونر، 2026-12-30).
+// البحث بيتعدّ ويتسجل هنا قبل الضغط على Get Keywords، فبحث فشل بعد الضغط محسوب برضه، ومفيش طريق للزرار من غير العدّ.
+// tools/cerebro-left.sh بيعدّ نفس الملف قبل ما المتصفح يفتح
+const CEREBRO_MAX = 50, SEARCH_LOG = `${ROOT}/state/cerebro-searches.log`;
+const takeSearch = async (what) => {
+  const now = Math.floor(Date.now() / 1000), from = now - 86400;
+  const old = await fs.readFile(SEARCH_LOG, "utf8").catch((e) => { if (e.code === "ENOENT") return ""; throw e; });
+  const t = old.split("\n").map((l) => parseInt(l, 10)).filter((x) => x > from);
+  if (t.length >= CEREBRO_MAX) rest(`${CEREBRO_MAX} Cerebro searches in the last 24 hours, the next at until=${t[t.length - CEREBRO_MAX] + 86400}`);
+  await fs.appendFile(SEARCH_LOG, `${now} ${what}\n`);
+};
+// Helium رفض البحث نفسه (Not enough uses) ومابدأش: السطر بتاعه بيتشال
+const giveBack = async (what) => {
+  const l = (await fs.readFile(SEARCH_LOG, "utf8")).split("\n"), i = l.findLastIndex((x) => x.endsWith(" " + what));
+  if (i >= 0) { l.splice(i, 1); await fs.writeFile(SEARCH_LOG, l.join("\n")); }
+};
 // لما رصيد Cerebro يخلص Helium بيرد 403 "Not enough uses." (rta-7017) ومابيكتبش حاجة على الصفحة (2026-12-15):
 // بنراقب ردود الصفحة نفسها قبل الضغط على Get Keywords، وwindow.__amzNoUses بيبقى true
 const watchUses = (page) => page.evaluate(() => {
@@ -20,8 +33,11 @@ const watchUses = (page) => page.evaluate(() => {
   const send = XMLHttpRequest.prototype.send;
   XMLHttpRequest.prototype.send = function (...a) { this.addEventListener("loadend", () => hit(String(this.responseText))); return send.apply(this, a); };
 });
-const noUses = async (page) => (await page.evaluate(() => window.__amzNoUses === true).catch(() => false)) &&
+const noUses = async (page, what) => {
+  if (!(await page.evaluate(() => window.__amzNoUses === true).catch(() => false))) return;
+  if (what) await giveBack(what);
   rest("Helium's Cerebro uses are spent (403 Not enough uses)");
+};
 
 // space واحد ثابت لكل أداة: رقمه في state/<tool>.space، ويترجع بنفس نمط "Starting a reply"
 async function openSpace(tool) {

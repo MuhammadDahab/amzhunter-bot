@@ -232,6 +232,20 @@ now=$(date +%s); echo "$((now - 90000)) keyword old" > $L; for i in $(seq 49); d
 read -r left free < <(bash $A/tools/cerebro-left.sh); test "$left" = 1   # the line a day old is not counted
 echo "$((now - 10)) asin B0X" >> $L; read -r left free < <(bash $A/tools/cerebro-left.sh); test "$left" = 0; test "$free" = $((now - 3600 + 1 + 86400))
 set +e; out=$(bash $A/tools/_run.sh cerebro-asin '{}'); rc=$?; set -e
+read -r left _ < <(CEREBRO_PER_DAY=500 bash $A/tools/cerebro-left.sh); test "$left" = 0   # no setting raises it (owner, 2026-12-30)
+(cat $SRC/tools/common.js; cat <<'EOF'
+const n = async () => (await fs.readFile(SEARCH_LOG, "utf8")).trim().split("\n").length;
+const no = async (w) => { try { await takeSearch(w); return ""; } catch (e) { return e.message; } };
+const full = await fs.readFile(SEARCH_LOG, "utf8"), was = await n();
+if (!/^WAIT: 50 Cerebro searches .* until=\d+$/.test(await no("keyword x")) || (await n()) !== was) throw new Error("the 51st search was allowed");
+await fs.writeFile(SEARCH_LOG, full.split("\n").slice(0, -2).join("\n") + "\n");       // 49 made: one more, then none
+if ((await no("keyword y")) || !(await no("keyword z"))) throw new Error("the 50th or 51st search");
+await giveBack("keyword y"); if (await no("keyword y")) throw new Error("a refused search was counted");
+await fs.writeFile(SEARCH_LOG, full); process.exit(0);
+EOF
+) > $HOME/cap.mjs; node $HOME/cap.mjs
+for t in cerebro-export cerebro-asin; do   # counted before the click, in both tools
+  awk '/await takeSearch\(/ { t = NR } /data-testid="getkeywords"\]\x27, \{ label/ { c = NR } END { exit !(t && c && t < c) }' $SRC/tools/$t.js; done
 test $rc = 3; [[ $out == "WAIT: 50 Cerebro searches in the last 24 hours, the next at until=$free" ]]; test ! -e $A/state/args-cerebro-asin.json
 printf '#!/bin/bash\necho "$1" >> $HOME/export-asked; echo "WAIT: no uses until=%s"; exit 3\n' $((now + 999)) > $A/tools/cerebro-export.sh; chmod +x $A/tools/cerebro-export.sh
 $D seed gnu >/dev/null; test "$($CEREBRO)" = "$Q"; test ! -e $HOME/export-asked   # the 50 are made: no niche is claimed

@@ -23,6 +23,10 @@ fi
 [ "$(stat -f %Lp "$A/.secrets/helium.json" 2>/dev/null || stat -c %a "$A/.secrets/helium.json" 2>/dev/null)" = 600 ] && ! grep -q you@example.com "$A/.secrets/helium.json" &&
   ok ".secrets/helium.json" || no ".secrets/helium.json: fill it from setup/helium.json.example, then chmod 600"
 
+grep -q '^const CEREBRO_MAX = 50, ' "$A/tools/common.js" && grep -q '; max=50; ' "$A/tools/cerebro-left.sh" &&
+  grep -q 'await takeSearch(what);' "$A/tools/cerebro-export.js" && grep -q 'await takeSearch(what);' "$A/tools/cerebro-asin.js" &&
+  ok "Cerebro limit: 50 searches in 24 hours" || no "the Cerebro limit was changed; it is fixed at 50 in 24 hours: git checkout the repo's files, then bash install.sh"
+
 # 3. this install's own extra checks (config/hooks/doctor.sh prints OK/FAIL lines the same way), if it has any
 if [ -x "$A/config/hooks/doctor.sh" ]; then r=$("$A/config/hooks/doctor.sh" 2>&1); rc=$?; [ -n "$r" ] && echo "$r"; [ $rc = 0 ] || bad=1; fi
 

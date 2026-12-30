@@ -34,13 +34,14 @@ await run("cerebro-export", async (page, task, { keyword, out, filters, pages = 
   await page.press(inp, "Enter");
   await page.waitForFunction(() => !document.querySelector('[data-testid="getkeywords"]')?.disabled, undefined, { timeout: 10000 });
   await watchUses(page);
+  const what = "keyword " + keyword;
+  await takeSearch(what);
   await page.click('[data-testid="getkeywords"]', { label: "get keywords" });
   // كلمة اتبحثت قبل كده → "You've searched this product before": نعمل بحث جديد (داتا النهارده مش التاريخ)
   await withHelp(page, "Cerebro running the keyword search: its results table, or a 'Run New Search' button", () => page.waitForFunction(() => window.__amzNoUses || /\/find-by-keyword\//.test(location.pathname) || [...document.querySelectorAll("button")].some((b) => b.innerText.trim() === "Run New Search"), undefined, { timeout: 60000 })
-    .then(() => noUses(page))
+    .then(() => noUses(page, what))
     .catch(async (e) => { if (e instanceof Done) throw e; fail("Cerebro did not start the search: " + (oneLine(await visibleMsg()) || oneLine((await bodyText(page)).slice(0, 300)))); }));
   if (!/\/find-by-keyword\//.test(await page.url())) await page.click('text="Run New Search"', { label: "run new search" });
-  await searched("keyword " + keyword);
   await page.waitForFunction(() => window.__amzNoUses || /\/find-by-keyword\//.test(location.pathname) && /Total Keywords\s*[\d,]+/.test(document.body.innerText) && document.querySelector('[data-testid="table-row"]'), undefined, { timeout: 180000 })
     .catch(async () => fail("Cerebro gave no results: " + (oneLine(await visibleMsg()) || oneLine((await bodyText(page)).slice(0, 300)))));
   await noUses(page);
