@@ -1,6 +1,6 @@
 #!/bin/bash
 # serpapi-page.sh "<phrase>" <out.json> -> SERP <json> organic=<n> ...: Amazon US page 1 from SerpApi, no browser (owner, 2027-01-02).
-# tools/fetch_page1.py is Abdallah Hesham's script, used as he wrote it; this file turns its result into the bot's
+# tools/fetch_page1.py makes the search; this file turns its result into the bot's
 # own page JSON. The key: SERPAPI_KEY in the environment, or one line SERPAPI_KEY=... in ~/amzhunter/.secrets/serpapi.env (chmod 600).
 # Exit 1 (no key, uses spent, photos missing) = amazon-serp.sh opens the page in the browser.
 A=$HOME/amzhunter; T=$A/tools; W=$A/serpapi; slug=$(basename "$2" .json)
