@@ -49,7 +49,11 @@ await run("helium-ensure", async (page, task) => {
   if ((await path()).startsWith("/user/signin")) {
     // "I'm not a robot" على صفحة اللوجين: البوت مابيحلّهاش، والفورم من غيرها بيفشل ويزوّد شك Helium. كان كل role بيبعته
     // تاني كل دورة (2026-12-10، الأونر: "مين قال للبوت إنه يسجل الدخول كل كام دقيقة"): HUMAN من غير ما يبعت حاجة
-    if (await page.evaluate(() => !!document.querySelector('iframe[src*="recaptcha" i], .g-recaptcha, iframe[src*="hcaptcha" i], iframe[src*="turnstile" i]')))
+    // الشارة العادية (size=invisible، من غير مربع) موجودة على صفحة سليمة، فمابتتحسبش (2027-01-02: وقّفت اللوجين على الفاضي)
+    if (await page.evaluate(() => [...document.querySelectorAll('iframe[src*="recaptcha" i], .g-recaptcha, iframe[src*="hcaptcha" i], iframe[src*="turnstile" i]')].some((e) => {
+      const r = e.getBoundingClientRect();
+      return !/[?&]size=invisible/.test(e.src || "") && e.dataset.size !== "invisible" && r.width > 30 && r.height > 30 && r.bottom > 0 && getComputedStyle(e).visibility !== "hidden";
+    })))
       human(`Helium 10 shows "I'm not a robot" on its login page: tick it and log in by hand in ${SPACE}; the bot sends no login until then`);
     await page.fill('input[name="LoginForm[email]"]', sec.email);
     await page.fill('input[name="LoginForm[password]"]', sec.password);
