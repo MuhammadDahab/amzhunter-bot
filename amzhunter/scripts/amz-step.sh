@@ -273,7 +273,6 @@ vision() {   # up to 4 pages -> Sol reads the screenshots, the calls side by sid
   while [ $n -lt 4 ] && IFS= read -r p; do
     f="$A/serp/$(slug "$p").json"
     [ -n "$p" ] && fresh_serp "$f" || continue
-    [ -n "$(db prefilter "$p" "$f")" ] && continue   # 20+ matching titles: a sure fail, no model needed
     s="$T/vision-$(slug "$p")"; once "$s" || continue
     { cat "$A/prompts/serp.md"; printf '\nPHRASE: %s\nRESULTS:\n' "$p"; db titles "$f"; } > "$s.prompt"
     ask "$s.json" "$VISION1" "$s.prompt" $(shots "$f") > /dev/null &
@@ -361,7 +360,7 @@ amazon)  # Amazon US page 1 for every phrase waiting a check. A page that needs 
     out=$("$A/tools/amazon-serp.sh" "$p" 2>&1); rc=$?
     f=$(printf '%s\n' "$out" | sed -n 's/^SERP \([^ ]*\) .*/\1/p' | tail -1)
     if [ $rc -eq 0 ] && [ -n "$f" ]; then
-      rm -f "$B"; db prefilter "$p" "$f" >/dev/null
+      rm -f "$B"
       printf '%s %s\n' "$(date '+%F %T')" "$(grep '^SERP ' <<< "$out" | tail -1 | sed 's|^SERP [^ ]*/||')" >> "$A/state/amazon-serp.log"
     elif [ $rc -eq 2 ]; then
       echo $(( $(cat "$B" 2>/dev/null || echo 0) + 1 )) > "$B"

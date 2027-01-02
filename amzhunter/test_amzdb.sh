@@ -79,10 +79,9 @@ printf 'rubber birdhouse cover\t%s\nfoam birdhouse cover\t%s\n' $HOME/s3.json $H
 item='"image_pos":1,"price":20,"unit_cost":3,"fba_fee":3,"weight_kg":0.5'
 echo "{\"items\":[{\"phrase\":\"rubber birdhouse cover\",\"positions\":[],$item,\"size_cm\":[10,10,5]},
   {\"phrase\":\"foam birdhouse cover\",\"positions\":[9],$item,\"size_cm\":[30,30,10]}]}" | $D serp-apply $HOME/b3.tsv > $HOME/o3
-grep -q "^FAIL rubber birdhouse cover competitors=8 .*(8 competitors)" $HOME/o3
+grep -q "^PASS rubber birdhouse cover competitors=0 title_hits=8" $HOME/o3   # the photos decide, never the titles (owner, 2027-01-02)
 grep -q "^FAIL foam birdhouse cover competitors=1 .*shipping \$5.40 is over 20% of the price \$20.00 (ships as 1.8 kg)" $HOME/o3   # 30x30x10 cm / 5000
 python3 -I -c 'import sqlite3,sys; c=sqlite3.connect(sys.argv[1]); assert c.execute("select ship_cost, ship_kg, positions from phrases where phrase=?", ("foam birdhouse cover",)).fetchone() == (5.4, 1.8, "9")' $HOME/amzhunter/data/amzhunter.db
-# title prefilter: 7 matching organic titles (more than MAX_COMPETITORS) = fail with no model; 6 = goes to the model
 python3 -c 'import json,sys; print(json.dumps({"results": [{"pos": i, "title": "Tin jar 1 pack, style %d" % i} for i in range(1, int(sys.argv[1]) + 1)]}))' 7 > $HOME/t20.json
 python3 -c 'import json,sys; print(json.dumps({"results": [{"pos": i, "title": "Tin jar 1 pack, style %d" % i} for i in range(1, int(sys.argv[1]) + 1)]}))' 6 > $HOME/t19.json
 test -z "$($D report)"                # reported once only
@@ -139,8 +138,7 @@ assert v(1, dict(cheap, price=14.5))[0] == "pass"                   # profit 7.5
 assert v(0, dict(cheap, unit_cost=2))[0] == "fail"                  # costs 7.5
 assert v(2, dict(cheap, price=14.5))[0] == "fail"                   # two competitors under $15
 ' "$PWD"
-$D prefilter "tin jar 1" $HOME/t19.json | grep -q . && exit 1
-$D prefilter "tin jar 1" $HOME/t20.json | grep -q "^FAIL tin jar 1 title_hits=7"
+$D serp "tin jar 1" $HOME/t20.json "1,2,3,4,5,6,7" | grep -q "^FAIL tin jar 1 competitors=7 title_hits=7"
 $D seen "tin jar 1" | grep -q "'status': 'fail'"
 python3 -I -c 'import sys; sys.path.insert(0, sys.argv[1]); from amzdb import norm; assert norm("\ufffcJar  Opener\u200b") == "jar opener"' "$PWD"
 # other names (owner, 2026-12-06): after its second read a would-be winner waits as 'names'; the sellers of the top
@@ -192,8 +190,8 @@ $D seen "glass birdhouse lid" | grep -q "'reason': 'sellers counted on 3 other n
 python3 -I -c 'import sqlite3,sys; c=sqlite3.connect(sys.argv[1])
 assert c.execute("select img_url, img from phrases where phrase=?", ("glass birdhouse lid",)).fetchone() == ("https://img/g1.jpg", None)' $HOME/amzhunter/data/amzhunter.db   # its first seller's photo
 python3 -c 'import json; print(json.dumps({"results": [{"pos": i, "asin": "L%d" % i, "title": "Brass Nestbox %d" % i} for i in range(1, 21)]}))' > $HOME/n2.json
-$D prefilter "brass nestbox" $HOME/n2.json | grep -q "^FAIL brass birdhouse lid competitors=21 (phrase 1, 1 other names)"
-$D seen "brass birdhouse lid" | grep -q "'reason': '21 competitors; sellers counted on 1 other names'"   # 20 titles, no model
+$D name-read "brass birdhouse lid" "brass nestbox" $HOME/n2.json "$(seq -s, 1 20 | sed 's/,$//')" | grep -q "^FAIL brass birdhouse lid competitors=21 (phrase 1, 1 other names)"
+$D seen "brass birdhouse lid" | grep -q "'reason': '21 competitors; sellers counted on 1 other names'"
 $D set-image "glass birdhouse lid" ""; $D set-image "iron birdhouse lid" ""
 python3 -I -c 'import sqlite3,sys; c=sqlite3.connect(sys.argv[1]); c.execute("update phrases set sv_since=? where phrase=?", ("<2023-12", "glass birdhouse lid"))
 c.execute("insert into names(phrase,name,same,sv_avg) values(?,?,1,0)", ("glass birdhouse lid", "lid nobody types")); c.commit()' $HOME/amzhunter/data/amzhunter.db   # Helium: 0 searches

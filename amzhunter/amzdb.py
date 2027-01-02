@@ -50,9 +50,6 @@ CHART_MONTHS = 36       # Helium's search volume chart covers 36 months: searche
 YEAR_MONTHS_MIN = 6     # "more than 5 months" (owner)
 SEASON_REST_MAX = 0.10  # seasonal from the chart (owner, 2026-12-10: one or two very high months a year, near zero the rest):
                         # the other 10 of the last 12 months average at most this share of the 2 highest; a calibration knob
-TITLE_FAIL_MIN = MAX_COMPETITORS + 1   # this many page-1 organic titles with every word of the phrase = fail with no
-                        # vision model: the count is never below them (rule of 2026-12-05), so a read cannot save it.
-                        # At 20 (until 2026-12-06) 87 of 332 pages still went to the model for a sure fail.
 BACKLOG_MAX = 40        # don't pull a new niche while this many phrases still wait
 CHECK_PER_NICHE = 20    # Amazon checks per niche (lowest Cerebro "Competing Products" first), then move on
 NICHE_MAX_WORDS = 2     # the owner: a niche is one word, or one compound noun ("shower caddy", "bean bag")
@@ -600,11 +597,7 @@ def cmd_serp(con, phrase, path, product_arg, a=None, hold=False):
         picked |= {int(x) for x in re.findall(r"\d+", row["positions"] or "")}
     title_hits = sum(1 for r in organic if title_has(phrase, r.get("title") or ""))
     product_hits = sum(1 for r in organic if int(r.get("pos", -1)) in picked)
-    # more than MAX_COMPETITORS titles with every word of the phrase: that many compete for it, whatever the vision
-    # count (2026-12-05: Astra counted 3 on a page of 45 listings of the product; the phrase added "dishwasher safe").
-    # Below that the vision count stands: such titles are also accessories and keyword stuffing.
-    if title_hits > MAX_COMPETITORS:
-        product_hits = max(product_hits, title_hits)
+    # the photos decide, never the titles (owner, 2027-01-02): title_hits is kept for the record only
     seasonal = bool(a.get("seasonal") or row["seasonal"])
     s = score(sv_of(row), row["td"], row["sales"], product_hits)
     parts = [num(a.get(k)) for k in ("unit_cost", "shipping", "amazon_fees")]
@@ -643,27 +636,6 @@ def cmd_serp(con, phrase, path, product_arg, a=None, hold=False):
         return
     if status == "pass":   # the shell fetches this photo (or searches outside Amazon when there is none)
         print("IMG\t%s\t%s" % (phrase, img))
-
-
-def cmd_prefilter(con, phrase, path):
-    """Before the vision model: a phrase whose words fill TITLE_FAIL_MIN+ organic titles fails here, saving its
-    model calls."""
-    phrase = norm(phrase)
-    organic = [r for r in load_serp(path) if not r.get("sponsored")]
-    hits = sum(1 for r in organic if title_has(phrase, r.get("title") or ""))
-    if hits < TITLE_FAIL_MIN:
-        return
-    for (p,) in con.execute("SELECT n.phrase FROM names n JOIN phrases p ON p.phrase=n.phrase WHERE n.name=? "
-                            "AND n.search=1 AND n.asins IS NULL AND p.status='names'", (phrase,)).fetchall():
-        cmd_name_read(con, p, phrase, path, "")
-    row = con.execute("SELECT * FROM phrases WHERE phrase=? AND status='ok'", (phrase,)).fetchone()
-    if not row:
-        return
-    con.execute("UPDATE phrases SET status='fail', reason=?, organic=?, title_hits=?, product_hits=?, score=?,"
-                " serp_file=?, checked_at=? WHERE phrase=?",
-                ("%d page-1 titles match (no vision needed)" % hits, len(organic), hits, hits,
-                 score(sv_of(row), row["td"], row["sales"], hits), path, now(), phrase))
-    print("FAIL %s title_hits=%d (no vision)" % (phrase, hits))
 
 
 def cmd_serp_apply(con, batch_path, hold=False):
@@ -840,15 +812,12 @@ def cmd_to_names_search(con):
 
 
 def cmd_name_read(con, phrase, name, path, positions):
-    """Save an other name's page: the listings the vision model picked there (POSITIONS) and, when more than
-    MAX_COMPETITORS organic titles carry every word of the name, those too (the same floor as the phrase's own)."""
+    """Save an other name's page: the listings the vision model picked there (POSITIONS); the titles add none (2027-01-02)."""
     phrase, name = norm(phrase), norm(name)
     picked = {int(x) for x in re.findall(r"\d+", positions or "")}
     org = organic(path)
     titled = [r for r in org if title_has(name, r.get("title") or "")]
     keys = {akey(r) for r in org if int(r.get("pos", -1)) in picked}
-    if len(titled) > MAX_COMPETITORS:
-        keys |= {akey(r) for r in titled}
     cur = con.execute("UPDATE names SET asins=?, done_at=? WHERE phrase=? AND name=? AND asins IS NULL",
                       (json.dumps(sorted(keys)), now(), phrase, name))
     if cur.rowcount:
@@ -1055,7 +1024,6 @@ USAGE = """commands:
   to-check [LIMIT]              phrases waiting for the Amazon check (with their average), one per line
   titles SERP_JSON              numbered result titles for judging
   serp PHRASE SERP_JSON POSITIONS   save the Amazon check by hand; POSITIONS = organic result numbers that ARE this product, e.g. 1,4,9 (or none)
-  prefilter PHRASE SERP_JSON    fail a phrase with TITLE_FAIL_MIN+ matching titles before the vision model (prints FAIL)
   serp-apply BATCH_TSV [--hold]  save the vision reads (stdin) for the phrases in BATCH_TSV (phrase<TAB>file);
                                 --hold: a would-be pass waits as 'check' for a second read
   to-recheck                    phrases waiting for their second read: phrase<TAB>serp file
@@ -1106,8 +1074,6 @@ def main(argv):
             cmd_to_check(con, int(args[0]) if args else 5)
         elif cmd == "serp":
             cmd_serp(con, args[0], args[1], args[2] if len(args) > 2 else "")
-        elif cmd == "prefilter":
-            cmd_prefilter(con, args[0], args[1])
         elif cmd == "serp-apply":
             cmd_serp_apply(con, args[0], "--hold" in args)
         elif cmd == "to-recheck":

@@ -1,23 +1,22 @@
 You analyse Amazon US page-1 search results for a private-label seller who wants to launch the product a
-keyword phrase describes and reach page 1. You get the phrase, screenshots of its results page (attached as
-images), where every result card carries a red number badge = its position ("AD" = sponsored), and one line
-per result: `<pos> [AD] (<reviews> rev) <price> <title>`. Look at EVERY screenshot and the product photos in it.
+keyword phrase describes and reach page 1. You get the phrase, one or more images of its results (attached), where every
+result carries a number = its position ("AD" = sponsored), and one line
+per result: `<pos> [AD] (<reviews> rev) <price> <title>`. Look at EVERY image and every product photo in it.
 Do no arithmetic: the script does it.
 
-Competitors = the ORGANIC results (no AD) that sell the same product a shopper searching this phrase would buy,
-whatever their brand, title words, colour, size, pack count or material. Count them all:
-- Words in the phrase that only describe a property most such products have, or one you cannot see in a photo
-  (dishwasher safe, with lid, BPA free, durable, waterproof, large, set of 2, reusable, for kids), do NOT make
-  other listings of the product non-competitors. "ice cube trays with lid dishwasher safe" on a page
-  of 45 ice cube trays with lids = 45 competitors, not the 3 whose titles say dishwasher safe.
-- Only a feature you can see that makes it a different product narrows the count: "glass lid dutch
-  oven" counts the dutch ovens with a glass lid, not every dutch oven; "double sided griddle" counts two-sided
-  griddles, not flat ones; "kids headphones" counts headphones made for children (a volume limit, small size, a child
-  in the photo or named as the user), not every headphone that lists kids among its buyers.
-- A listing for the same use under another name or brand counts ("fondue pot": every small warmer pot
-  sold for fondue, whatever the brand name in the title).
-- Not competitors: accessories or spare parts for it, a clearly different product type, a broad bundle.
-- When unsure whether a result is this product, count it.
+Competitors = the ORGANIC results (no AD) whose PHOTO shows the base product with every feature the phrase asks for:
+- Split the phrase into the base product and its features: a design, a material or a function. "bamboo bath mat" = a bath mat +
+  made of bamboo: a fabric bath mat is not a competitor. "frog planter" = a planter + frog shape. "water bottle with straw" =
+  a bottle + a straw. Every word is a required feature.
+- The photo decides, not the title: a listing that shows the product counts even when its title never says so, and one that
+  only names it in the title does not. Brand, and any colour, size or pack count the phrase does not name, never matter.
+- A set or bundle counts when its main photo shows the product.
+- A phrase with two meanings ("apple stand": for fruit, or for Apple devices): take the meaning most of the first 5 results
+  show, and count only that one.
+- A feature no photo can show (waterproof, organic, antibacterial, dishwasher safe): count the results that show the product and
+  name that feature in the title, and start "note" with "your call:".
+- Not competitors: accessories or spare parts for it, and any other product type.
+Go through the results one by one and miss none.
 
 Reply with ONLY this JSON object, no other text:
 {"phrase": "<the phrase exactly as given>", "positions": [<every competitor's position>],

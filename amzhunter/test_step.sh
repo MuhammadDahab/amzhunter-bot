@@ -54,7 +54,7 @@ n=\$($D next-niche); [ -z "\$n" ] && { echo '{"wakeAgent": false}'; exit 0; }
 [ "\$n" = lock ] && { echo "NICHE: lock"; echo "EXIT: 2 Helium needs a person"; exit 0; }
 $D import "\$n" $HOME/c.csv; echo '{"wakeAgent": false}'
 EOF
-# Amazon: one organic result named after the phrase; "bird birdhouse" fills 20 titles (a sure fail)
+# Amazon: one organic result named after the phrase; "bird birdhouse" fills 20 titles
 cat > $A/tools/amazon-serp.sh <<'EOF'
 #!/bin/bash
 s=$(printf '%s' "$1" | tr ' ' '-'); f=$HOME/amzhunter/serp/$s.json; echo "$1" >> $HOME/searched
@@ -136,12 +136,13 @@ grep -q "🔍 trout birdhouse — 5,000" $A/state/send/birdhouse.json          #
 test "$($IMAGES)" = "$Q"; grep -q "fish birdhouse" $A/tg.py.sent; grep -q "duck birdhouse" $A/tg.py.sent && exit 1
 test ! -e $A/state/send/birdhouse.json
 
-# a niche with no winner: no review, nothing sent; 20+ matching titles fail with no model
+# a niche with no winner: no review, nothing sent; a page full of matching titles is read too (owner, 2027-01-02)
 printf 'Keyword Phrase,Search Volume,Title Density,Competing Products\nowl birdhouse,900,1,10\nbird birdhouse,900,1,10\n' > $HOME/c.csv
 $D seed owl >/dev/null; $CEREBRO >/dev/null; $JUDGE >/dev/null
-$AMAZON >/dev/null; $D seen "bird birdhouse" | grep -q "20 page-1 titles match"
+$AMAZON >/dev/null; $D seen "bird birdhouse" | grep -q "'status': 'ok'"
+echo "{\"phrase\":\"bird birdhouse\",\"positions\":[$(seq -s, 1 20 | sed 's/,$//')],\"price\":20}" > $HOME/ans/bird-birdhouse.json
 echo '{"phrase":"owl birdhouse","positions":[1],"image_pos":1,"price":9,"unit_cost":3,"size_cm":[10,10,5],"fba_fee":6,"weight_kg":0.4,"expires":false,"seasonal":false,"note":""}' > $HOME/ans/owl-birdhouse.json
-test "$($HUNTER)" = "$Q"; $D seen "owl birdhouse" | grep -q "'status': 'fail'"; test "$(asked "Competitors =|.*|bird")" = 0
+test "$($HUNTER)" = "$Q"; $D seen "owl birdhouse" | grep -q "'status': 'fail'"; $D seen "bird birdhouse" | grep -q "20 competitors"
 test "$($IMAGES)" = "$Q"; test "$(grep -c . $A/tg.py.sent)" = 1; $D seen owl | grep -q "niche: reported"
 test "$(asked "last check")" = 1
 
@@ -284,6 +285,15 @@ test "$(which_browser amazon-serp)" = "OK ego"                                  
 mkdir -p $A/node_modules/playwright
 test "$(which_browser amazon-serp)" = "OK chromium"; test "$(which_browser product-image)" = "OK chromium"
 test "$(which_browser helium-ensure)" = "OK ego"; test "$(which_browser amazon-serp ego)" = "OK ego"
+# page 1 from the install's own source (config/hooks/amazon-page.sh); when it fails, the browser does the page (2027-01-02)
+cp $SRC/tools/amazon-serp.sh $A/tools/; mkdir -p $A/config/hooks; h=$A/config/hooks/amazon-page.sh
+printf '#!/bin/bash\necho "SERP browser"\n' > $A/tools/_run.sh; chmod +x $A/tools/_run.sh
+test "$(bash $A/tools/amazon-serp.sh "owl lamp")" = "SERP browser"
+printf '#!/bin/bash\necho noise; echo "SERP $2 organic=1"\n' > $h; chmod +x $h
+test "$(bash $A/tools/amazon-serp.sh "owl lamp")" = "SERP $A/serp/owl-lamp.json organic=1"
+printf '#!/bin/bash\necho "no searches left"; exit 1\n' > $h
+test "$(bash $A/tools/amazon-serp.sh "owl lamp")" = "SERP browser"; grep -q "amazon-page hook: no searches left" $A/state/models.log
+
 # a hung browser page is replaced by a new one and closed; a live one is kept (2026-12-27)
 hang=$(mktemp -d); mkdir -p "$hang/amzhunter/state"; (cat "$SRC/tools/common.js"; cat <<'EOF'
 const mk = (id, ev) => ({ id, targetId: id, evaluate: ev, close: async function () { this.closed = true; } });

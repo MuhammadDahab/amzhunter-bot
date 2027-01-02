@@ -71,12 +71,13 @@ Amazon US, so a new listing can reach page 1 at launch.
   `PRICE_MAX` fails it after the Amazon read.
 - Price under $15 passes only when there is no competitor and unit cost + shipping + Amazon fees is at most
   $7, or there is one competitor and the profit is above $7.
-- Competitors are judged by a vision model looking at the product photos on the Amazon page: every organic listing
-  of the same product, whatever its brand, title words, colour, size or claims ("dishwasher safe" in the phrase does
-  not shrink the count); only a visible feature that makes another product narrows it ("glass bottom"). When more than
-  6 organic titles carry every word of the phrase, the count is at least that many (2026-12-05: Astra had said 3 on a
-  page of 45 listings of the product; 5 of 11 recent winners were wrong). Every winner goes to Telegram with a photo
-  of the product: from Amazon, or from the web (Bing/Google images, eBay, Pinterest) when Amazon has none.
+- Competitors are judged by a vision model looking at the product photos on page 1 (`prompts/serp.md`; the counting rule is the
+  owner's choice of 2027-01-02): every word of the phrase is a required feature, and a competitor is an organic listing whose photo
+  shows the base product with all of them ("bamboo bath mat" = only the bamboo ones). The title does not matter. A phrase
+  with two meanings takes the one most of the first 5 results show. A feature no photo can show is counted by title. It replaced
+  the count of every listing of the same product whatever its material, and the floor of matching titles. The limits (2 and 6 sellers), the second read and the other names did not change.
+  Every winner goes to Telegram with a photo of the product: from Amazon, or from the web (Bing/Google images, eBay,
+  Pinterest) when Amazon has none.
 - Other names (owner, 2026-12-06, the sources 2026-12-08): a product also sells under other keywords, so a would-be
   winner (after its second read) waits as `names` while the candidates come in: Cerebro reverse ASIN of its competitors
   (the first 5 organic results when it has none); for three words or more, Amazon's search suggestions for its shorter
@@ -106,7 +107,7 @@ per job (wrapper `amz-step-<role>.sh` sets `AMZ_ROLE`); every role reads and wri
 - `amz-cerebro` (no model, every 5 min, ego space cerebro-export): first the reverse-ASIN keywords of every
   would-be winner (`cerebro-asin.sh`), then pulls niche after niche while fewer than BACKLOG_MAX phrases wait (one a run until 2026-12-07).
 - `amz-amazon` (no model, every 2 min, one run up to 50 min, ego space amazon-serp): Amazon US page 1 for every
-  winner's other name, then every phrase waiting a check, 30-60 s apart; the title prefilter fails sure losers at once.
+  winner's other name, then every phrase waiting a check, 30-60 s apart.
 - `amz-images` (no model, every 2 min, ego space product-image): sends the finished niche reports (`state/send`),
   fetches every winner's Amazon photo, or web image results for a PICK.
 - `amz-judge` (no agent, every 5 min, up to 50 min a run): a would-be winner's other names first (prompt
@@ -168,9 +169,8 @@ A failed call pauses that model only (see Models); detail in `state/models.log`;
 5. REVIEW (see Models): a last look at every winner's photo and numbers; it can drop a card. Then amz-images sends
    one photo per winner to Telegram (tg.py).
 
-Before VISION, `amzdb.py prefilter` fails a phrase whose words are in 7+ (more than MAX_COMPETITORS) page-1 organic
-titles with no model: the count is never below them, so a read cannot save it (at 20, until 2026-12-06, 87 of 332
-pages went to the model for a sure fail).
+Every page goes to VISION. Until 2027-01-02 a phrase whose words were in 7+ organic titles failed with no model
+(`prefilter`), and the count was never below those titles; the owner dropped both: the photos decide.
 
 All five jobs deliver nothing (`--deliver local`, `--failure-deliver local`, 2026-12-05: a model's reply reached the
 group twice when ChatGPT's weekly limit stopped Astra). The group gets only what the script sends with `tg.py`:
@@ -227,6 +227,8 @@ the cards and, when a person must act (Helium, the network, Telegram, database),
 - `~/amzhunter/tools/amazon-serp.sh "<phrase>"` → `SERP <file> organic=<n> sponsored=<m> deliver_to=<place> shots=<k>`
   (each result has `img`, the main image URL; `shots` = PNGs in `~/amzhunter/serp/shots/<slug>-N.png`, every card carries a red
   number badge = its `pos`, sponsored ones `N AD`; up to 6 shots at 1280 px wide, widgets hidden). Keep ≥ 30 s between Amazon searches.
+- `config/hooks/amazon-page.sh "<phrase>" <out.json>` (optional, per install): another source of page 1, such as a search API. It writes
+  the same JSON and prints the same `SERP` line; when it fails the browser does the page and `state/models.log` says why.
 - An Amazon check page instead of results: `amazon-serp.sh` stops with `HUMAN: Amazon shows a check page (<type>) ...
   png=...` (exit 2) and the pipeline waits 15 min before the next search (`state/amazon-wait` counts the tries).
 - Per-install hooks, all optional, in `~/amzhunter/config/hooks/` (install.sh never touches `config/`):
