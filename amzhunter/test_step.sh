@@ -242,6 +242,18 @@ if (!/^WAIT: 50 Cerebro searches .* until=\d+$/.test(await no("keyword x")) || (
 await fs.writeFile(SEARCH_LOG, full.split("\n").slice(0, -2).join("\n") + "\n");       // 49 made: one more, then none
 if ((await no("keyword y")) || !(await no("keyword z"))) throw new Error("the 50th or 51st search");
 await giveBack("keyword y"); if (await no("keyword y")) throw new Error("a refused search was counted");
+// two accounts on one login: the one with fewer searches is next, a spent one waits (owner, 2027-01-02)
+await fs.mkdir(`${ROOT}/.secrets`, { recursive: true });
+const acc = async () => (await heliumAccount()).account_id, t = Math.floor(Date.now() / 1000), set = (o) => fs.writeFile(`${ROOT}/.secrets/helium.json`, JSON.stringify(o));
+await set({ account_id: "7" }); if (await acc() !== "7") throw new Error("one account");
+await set({ accounts: [{ id: "1", name: "a" }, { id: "2", name: "b" }] }); await fs.writeFile(SEARCH_LOG, "");
+for (let i = 0; i < 50; i++) await takeSearch(`keyword k${i} acc=${await acc()}`);
+const half = (await fs.readFile(SEARCH_LOG, "utf8")).match(/acc=1$/gm).length; if (half !== 25) throw new Error("not shared evenly: " + half);
+if (!(await no("keyword over acc=2"))) throw new Error("two accounts raised the limit");
+await fs.writeFile(SEARCH_LOG, ""); const gone = { evaluate: async () => true };
+await noUses(gone, await heliumAccount()).catch((e) => { if (!/until=/.test(e.message) || parseInt(e.message.split("until=")[1]) > t + 120) throw e; });
+if (await acc() !== "2") throw new Error("the spent account was used again");
+await fs.rm(SPENT); await fs.rm(`${ROOT}/.secrets/helium.json`);
 await fs.writeFile(SEARCH_LOG, full); process.exit(0);
 EOF
 ) > $HOME/cap.mjs; node $HOME/cap.mjs

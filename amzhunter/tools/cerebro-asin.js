@@ -1,7 +1,7 @@
 // cerebro-asin.js — Cerebro reverse-ASIN (Amazon US) لحد 10 ASINs → فلتر Search Volume Min → ترتيب Search Volume تنازلي → أول max_rows صف → CSV
 // نفس space الـ cerebro-export (والـ sh بياخد نفس القفل)
 await run("cerebro-asin", async (page, task, { asins, out, min_sv = 100, max_rows = 200 }) => {
-  const sec = JSON.parse(await fs.readFile(`${ROOT}/.secrets/helium.json`, "utf8"));
+  const sec = await heliumAccount();
   const inp = 'input[placeholder^="Enter a keyword"]'; // نفس الخانة بتاخد كلمة أو لحد 10 ASINs
   // عمود الـ CSV ← data-testid بتاع الخلية؛ أول عمودين لازم، والباقي بيتساب لو الخلية مش موجودة
   const COLS = [["Keyword Phrase", "phrase"], ["Search Volume", "impressionExact30"], ["Cerebro IQ Score", "iq"],
@@ -39,17 +39,17 @@ await run("cerebro-asin", async (page, task, { asins, out, min_sv = 100, max_row
   }
   await page.waitForFunction(() => !document.querySelector('[data-testid="getkeywords"]')?.disabled, undefined, { timeout: 10000 });
   await watchUses(page);
-  const what = "asin " + asins.join(",");
+  const what = `asin ${asins.join(",")} acc=${sec.account_id}`;
   await takeSearch(what);
   await page.click('[data-testid="getkeywords"]', { label: "get keywords" });
   // نفس المنتجات اتبحثت قبل كده → "You've searched this product before": بحث جديد (داتا النهارده مش التاريخ)
   await page.waitForFunction(() => window.__amzNoUses || /\/find-by-product\//.test(location.pathname) || [...document.querySelectorAll("button")].some((b) => b.innerText.trim() === "Run New Search"), undefined, { timeout: 60000 })
     .catch(async () => fail("Cerebro did not start the search: " + (await why())));
-  await noUses(page, what);
+  await noUses(page, sec, what);
   if (!/\/find-by-product\//.test(await page.url())) await page.click('text="Run New Search"', { label: "run new search" });
   await page.waitForFunction(() => window.__amzNoUses || /\/find-by-product\//.test(location.pathname) && /Total Keywords\s*[\d,]+/.test(document.body.innerText) && document.querySelector('[data-testid="table-row"]'), undefined, { timeout: 180000 })
     .catch(async () => fail("Cerebro gave no results: " + (await why())));
-  await noUses(page);
+  await noUses(page, sec);
   const total = (await page.evaluate(() => document.body.innerText.match(/Total Keywords\s*([\d,]+)/)[1])).replace(/,/g, "");
 
   // فلتر Search Volume Min بس (الفلاتر ظاهرة على طول في صفحة الـ ASIN)

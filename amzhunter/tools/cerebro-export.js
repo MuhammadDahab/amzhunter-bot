@@ -3,7 +3,7 @@
 // الأونر (2026-12-15): 50 بحث في اليوم بس، فكل بحث بيتقري كله: كل كلمة ليها أي سيرش فوليوم بتتحفظ برقمها
 // (amzdb.py بيطبّق أرقام الفلترة، والصفوف دي نفسها مصدر أسامي المنتج التانية بدل بحث مخصوص). filters/pages اختياري
 await run("cerebro-export", async (page, task, { keyword, out, filters, pages = 200 }) => {
-  const sec = JSON.parse(await fs.readFile(`${ROOT}/.secrets/helium.json`, "utf8"));
+  const sec = await heliumAccount();
   const inp = 'input[placeholder^="Enter a keyword"]';
   const FILTERS = filters || [["Search Volume|Min", "1"]];
   // عمود الـ CSV ← data-testid بتاع الخلية في جدول Cerebro
@@ -34,17 +34,17 @@ await run("cerebro-export", async (page, task, { keyword, out, filters, pages = 
   await page.press(inp, "Enter");
   await page.waitForFunction(() => !document.querySelector('[data-testid="getkeywords"]')?.disabled, undefined, { timeout: 10000 });
   await watchUses(page);
-  const what = "keyword " + keyword;
+  const what = `keyword ${keyword} acc=${sec.account_id}`;
   await takeSearch(what);
   await page.click('[data-testid="getkeywords"]', { label: "get keywords" });
   // كلمة اتبحثت قبل كده → "You've searched this product before": نعمل بحث جديد (داتا النهارده مش التاريخ)
   await withHelp(page, "Cerebro running the keyword search: its results table, or a 'Run New Search' button", () => page.waitForFunction(() => window.__amzNoUses || /\/find-by-keyword\//.test(location.pathname) || [...document.querySelectorAll("button")].some((b) => b.innerText.trim() === "Run New Search"), undefined, { timeout: 60000 })
-    .then(() => noUses(page, what))
+    .then(() => noUses(page, sec, what))
     .catch(async (e) => { if (e instanceof Done) throw e; fail("Cerebro did not start the search: " + (oneLine(await visibleMsg()) || oneLine((await bodyText(page)).slice(0, 300)))); }));
   if (!/\/find-by-keyword\//.test(await page.url())) await page.click('text="Run New Search"', { label: "run new search" });
   await page.waitForFunction(() => window.__amzNoUses || /\/find-by-keyword\//.test(location.pathname) && /Total Keywords\s*[\d,]+/.test(document.body.innerText) && document.querySelector('[data-testid="table-row"]'), undefined, { timeout: 180000 })
     .catch(async () => fail("Cerebro gave no results: " + (oneLine(await visibleMsg()) || oneLine((await bodyText(page)).slice(0, 300)))));
-  await noUses(page);
+  await noUses(page, sec);
   const total = (await page.evaluate(() => document.body.innerText.match(/Total Keywords\s*([\d,]+)/)[1])).replace(/,/g, "");
 
   // الفلاتر: كل خانة Min/Max بنعلّمها باسم الفلتر اللي فوقها؛ الفلتر اللي مش موجود بيتساب (amzdb.py بيراجع الأرقام)

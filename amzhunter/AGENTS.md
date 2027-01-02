@@ -217,6 +217,8 @@ the cards and, when a person must act (Helium, the network, Telegram, database),
   suspicious. The saved profile and "Remember Me" keep the session for days, so a login is rare.
 - Never the Helium 10 MCP (owner, 2026-12-07): Helium is reached only through the bot's browser
   session, its pages and the calls the page itself makes (sv-history.sh).
+- Several Helium accounts on one login (owner, 2027-01-02): `"accounts": [{"id": "...", "name": "..."}, ...]` in `.secrets/helium.json` shares
+  the 50 searches between them (the one with fewer in the last 24 hours is next; one whose uses are spent rests an hour). The total stays 50.
 - `~/amzhunter/tools/helium-ensure.sh` → `OK account=<account_name> id=<account_id> plan=Diamond` (signs in and
   switches to the account in `.secrets/helium.json` when needed)
 - `~/amzhunter/tools/cerebro-export.sh "<niche>"` → `TOTAL <n>` + `CSV <path> rows=<n>` (reads every keyword with any search volume from the page; never use Cerebro's Export; `WAIT ...` exit 3 = no search made)

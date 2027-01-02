@@ -33,9 +33,25 @@ const watchUses = (page) => page.evaluate(() => {
   const send = XMLHttpRequest.prototype.send;
   XMLHttpRequest.prototype.send = function (...a) { this.addEventListener("loadend", () => hit(String(this.responseText))); return send.apply(this, a); };
 });
-const noUses = async (page, what) => {
+// كذا حساب على نفس اللوجين ("accounts": [{"id","name"}, ...] في helium.json، الأونر 2027-01-02): الـ 50 بيتوزعوا عليهم، الدور على اللي
+// عليه بحثات أقل في آخر 24 ساعة. حساب Helium قال رصيده خلص بيرتاح ساعة والتاني يكمّل. الحد الكلي 50 زي ما هو
+const SPENT = `${ROOT}/state/helium-spent.json`;
+const spentUntil = async () => JSON.parse(await fs.readFile(SPENT, "utf8").catch(() => "{}"));
+const heliumAccount = async () => {
+  const sec = JSON.parse(await fs.readFile(`${ROOT}/.secrets/helium.json`, "utf8"));
+  if (!sec.accounts?.length) return sec;
+  const now = Math.floor(Date.now() / 1000), spent = await spentUntil();
+  const log = (await fs.readFile(SEARCH_LOG, "utf8").catch(() => "")).split("\n").filter((l) => parseInt(l, 10) > now - 86400);
+  const rank = (a) => [(spent[a.id] ?? 0) > now ? 1 : 0, log.filter((l) => l.endsWith(` acc=${a.id}`)).length];
+  const [best] = sec.accounts.map((a) => [a, ...rank(a)]).sort((x, y) => x[1] - y[1] || x[2] - y[2]);
+  return { ...sec, account_id: best[0].id, account_name: best[0].name };
+};
+const noUses = async (page, sec, what) => {
   if (!(await page.evaluate(() => window.__amzNoUses === true).catch(() => false))) return;
   if (what) await giveBack(what);
+  const now = Math.floor(Date.now() / 1000), spent = { ...(await spentUntil()), [sec.account_id]: now + 3600 };
+  await fs.writeFile(SPENT, JSON.stringify(spent));
+  if (sec.accounts?.some((a) => (spent[a.id] ?? 0) <= now)) rest(`Cerebro uses of account ${sec.account_id} are spent, the other account is next until=${now + 60}`);
   rest("Helium's Cerebro uses are spent (403 Not enough uses)");
 };
 

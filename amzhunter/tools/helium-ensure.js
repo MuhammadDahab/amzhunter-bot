@@ -4,7 +4,7 @@
 // أول مرة (account_id فاضي) البوت بيدوّر عليه في Switch Accounts ويحفظه؛ وكل مرة بيتأكد إن خطته لسه Diamond.
 await run("helium-ensure", async (page, task) => {
   const SECRETS = `${ROOT}/.secrets/helium.json`;
-  const sec = JSON.parse(await fs.readFile(SECRETS, "utf8"));
+  const sec = await heliumAccount();
   const H = "https://members.helium10.com", WANT = sec.plan || "Diamond";
   let ID = sec.account_id, HOME = `${H}/dashboard?accountId=${ID}`;
   const path = async () => new URL(await page.url()).pathname;
@@ -100,7 +100,7 @@ await run("helium-ensure", async (page, task) => {
     const plans = [];
     for (const id of ids) plans.push(`${id}=${await plan(id)}`);
     const on = ids.filter((id, i) => plans[i].endsWith("=" + WANT));
-    if (on.length !== 1) fail(`${on.length} Helium accounts on the ${WANT} plan (${plans.join(", ") || "none listed"}): put the right account_id in ${SECRETS}`);
+    if (on.length !== 1) fail(`${on.length} Helium accounts on the ${WANT} plan (${plans.join(", ") || "none listed"}): put the right account_id in ${SECRETS}, or several as "accounts": [{"id", "name"}]`);
     ID = on[0]; HOME = `${H}/dashboard?accountId=${ID}`;
   }
 

@@ -3,7 +3,7 @@
 // كل نقطة = سيرش فوليوم آخر 30 يوم يوم النقطة (آخر نقطة = عمود Search Volume)، فالشهر = متوسط نقطه
 // مفيش batch: request لكل كلمة. الكلمة لازم lowercase زي Cerebro بالظبط؛ كلمة مش عندهم = 400 "No Phrase ID!" → []
 await run("sv-history", async (page, task, { phrases, out }) => {
-  const sec = JSON.parse(await fs.readFile(`${ROOT}/.secrets/helium.json`, "utf8"));
+  const sec = await heliumAccount();
   const acc = sec.account_id;
 
   // h10api عايز x-pacvue-token (JWT بيعيش ~24 ساعة) من localStorage، وتطبيق Helium هو اللي بيجدده: نفتح صفحة Helium ونستنى توكن صالح
