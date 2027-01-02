@@ -227,6 +227,9 @@ the cards and, when a person must act (Helium, the network, Telegram, database),
 - `~/amzhunter/tools/amazon-serp.sh "<phrase>"` → `SERP <file> organic=<n> sponsored=<m> deliver_to=<place> shots=<k>`
   (each result has `img`, the main image URL; `shots` = PNGs in `~/amzhunter/serp/shots/<slug>-N.png`, every card carries a red
   number badge = its `pos`, sponsored ones `N AD`; up to 6 shots at 1280 px wide, widgets hidden). Keep ≥ 30 s between Amazon searches.
+- `~/amzhunter/tools/serpapi-page.sh "<phrase>" <out.json>` (owner, 2027-01-02): page 1 from SerpApi with Abdallah Hesham's
+  `fetch_page1.py` (kept as he wrote it), one numbered sheet of the organic photos. `amazon-serp.sh` uses it first when
+  `.secrets/serpapi.env` holds `SERPAPI_KEY=...`; one page = one SerpApi search. No key, or its searches spent: the browser.
 - `config/hooks/amazon-page.sh "<phrase>" <out.json>` (optional, per install): another source of page 1, such as a search API. It writes
   the same JSON and prints the same `SERP` line; when it fails the browser does the page and `state/models.log` says why.
 - An Amazon check page instead of results: `amazon-serp.sh` stops with `HUMAN: Amazon shows a check page (<type>) ...

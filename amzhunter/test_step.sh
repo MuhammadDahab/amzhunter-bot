@@ -294,6 +294,19 @@ test "$(bash $A/tools/amazon-serp.sh "owl lamp")" = "SERP $A/serp/owl-lamp.json 
 printf '#!/bin/bash\necho "no searches left"; exit 1\n' > $h
 test "$(bash $A/tools/amazon-serp.sh "owl lamp")" = "SERP browser"; grep -q "amazon-page hook: no searches left" $A/state/models.log
 
+rm $h; mkdir -p $A/.secrets; echo 'SERPAPI_KEY=k1' > $A/.secrets/serpapi.env; cp $SRC/tools/serpapi-page.sh $A/tools/   # a key alone is enough
+cat > $A/tools/fetch_page1.py <<'EOF'
+import json, os, sys
+if os.environ["SERPAPI_KEY"] != "k1" or os.path.exists(os.path.expanduser("~/spent")): sys.exit("SerpApi error: out of searches")
+d = "runs/owl-lamp"; os.makedirs(d); open(d + "/sheet.jpg", "w").write("x")
+json.dump({"organic_results": [{"asin": "B1", "thumbnail": "http://x/1.jpg"}]}, open(d + "/raw.json", "w"))
+json.dump({"sponsored_removed": 2, "organic": [{"n": 1, "asin": "B1", "title": "Owl lamp", "price": 9.5, "reviews": 3, "image": "x", "link": "y"}]}, open(d + "/results.json", "w"))
+EOF
+bash $A/tools/amazon-serp.sh "owl lamp" | grep -q "^SERP $A/serp/owl-lamp.json organic=1 sponsored=2 .*source=serpapi"
+python3 -c 'import json,sys; d = json.load(open(sys.argv[1])); r = d["results"][0]
+assert (r["pos"], r["price"], r["img"], r["sponsored"]) == (1, "$9.50", "http://x/1.jpg", False) and open(d["shots"][0]).read() == "x"' $A/serp/owl-lamp.json
+touch $HOME/spent; test "$(bash $A/tools/amazon-serp.sh "owl lamp")" = "SERP browser"
+
 # a hung browser page is replaced by a new one and closed; a live one is kept (2026-12-27)
 hang=$(mktemp -d); mkdir -p "$hang/amzhunter/state"; (cat "$SRC/tools/common.js"; cat <<'EOF'
 const mk = (id, ev) => ({ id, targetId: id, evaluate: ev, close: async function () { this.closed = true; } });

@@ -53,7 +53,10 @@ Talk to the customer in their own language; for an Arabic speaker, use Egyptian 
    customer names. Never seed an example from this repo or a niche someone else worked on, and never invent seeds.
 7. **Excluded areas:** which areas the bot must never work on, for example cooking, baby products or pet supplies.
    The judge rejects every phrase in them and never opens a niche in them. "None" is a valid answer.
-8. **Rules:** show the defaults below and ask if they want any changed (all but the Cerebro limit, which is fixed). The default is to keep them.
+8. **SerpApi (optional):** do they have a SerpApi key? With one, Amazon pages come from SerpApi and not the browser (one search a
+   page; the free plan has 250 a month, then the bot uses the browser). Write it as `SERPAPI_KEY=...` into
+   `~/amzhunter/.secrets/serpapi.env` and `chmod 600` it. No key = the browser, and nothing else changes.
+9. **Rules:** show the defaults below and ask if they want any changed (all but the Cerebro limit, which is fixed). The default is to keep them.
 
 ### Default rules
 

@@ -6,6 +6,7 @@ out=$HOME/amzhunter/serp/$slug.json
 # an install may fetch page 1 another way, such as a search API: config/hooks/amazon-page.sh "<phrase>" <out.json> writes the same JSON
 # and prints the same SERP line. When it fails (key locked, uses spent, network) the browser does the page, and the log says why.
 h=$HOME/amzhunter/config/hooks/amazon-page.sh
+[ -x "$h" ] || { [ -s "$HOME/amzhunter/.secrets/serpapi.env" ] && h=$HOME/amzhunter/tools/serpapi-page.sh; }   # a SerpApi key in .secrets is enough
 if [ -x "$h" ]; then
   r=$("$h" "$1" "$out" 2>&1) && grep '^SERP ' <<< "$r" && exit 0
   printf '%s amazon-page hook: %s\n' "$(date '+%F %T')" "$(tail -c 200 <<< "$r" | tr '\n' ' ')" >> "$HOME/amzhunter/state/models.log"
